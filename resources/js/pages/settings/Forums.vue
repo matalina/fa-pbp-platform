@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 
@@ -42,6 +42,11 @@ function save(): void {
                     </span>
                 </span>
             </label>
+
+            <p class="text-sm">
+                Posts you’re writing save themselves as drafts:
+                <Link href="/forums/drafts">see your drafts</Link>.
+            </p>
 
             <Button type="submit" class="min-h-11" :disabled="form.processing"
                 >Save</Button

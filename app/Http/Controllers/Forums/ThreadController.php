@@ -11,6 +11,7 @@ use App\Forums\ReadTracker;
 use App\Forums\Subscriptions;
 use App\Forums\ThreadVisibility;
 use App\Http\Controllers\Controller;
+use App\Models\Draft;
 use App\Models\Forum;
 use App\Models\Post;
 use App\Models\Thread;
@@ -90,6 +91,7 @@ class ThreadController extends Controller
             'reply' => $canReply && $user !== null ? [
                 'identities' => $identities->options($user),
                 'default' => $identities->default($user, $forum, $model),
+                'draft' => Draft::forPage($user, "thread:{$model->id}"),
                 'ownIdentities' => $identities->options($user, includeShared: false),
             ] : null,
             'ownIdentities' => $user?->isApproved() ? $identities->options($user, includeShared: false) : [],

@@ -8,6 +8,7 @@ use App\Forums\PostingIdentity;
 use App\Forums\PostWriter;
 use App\Forums\ThreadVisibility;
 use App\Http\Controllers\Controller;
+use App\Models\Draft;
 use App\Models\Forum;
 use App\Models\Post;
 use App\Models\Thread;
@@ -41,6 +42,7 @@ class PostingController extends Controller
             'breadcrumb' => [...$presenter->breadcrumb($model), ['id' => $model->id, 'name' => $model->name, 'url' => $model->url()]],
             'identities' => $this->identities->options($user),
             'default' => $this->identities->default($user, $model),
+            'draft' => Draft::forPage($user, "forum:{$model->id}"),
         ]);
     }
 
@@ -61,6 +63,8 @@ class PostingController extends Controller
             'past_life_id' => $pastLife,
             ...$this->extraOptions($request, true),
         ]);
+
+        Draft::forget($request->user(), "forum:{$model->id}");
 
         return redirect($thread->url());
     }
@@ -88,6 +92,8 @@ class PostingController extends Controller
             ...$this->extraOptions($request, false),
         ]);
 
+        Draft::forget($request->user(), "thread:{$model->id}");
+
         return redirect($post->url());
     }
 
@@ -104,6 +110,7 @@ class PostingController extends Controller
 
         $this->writer->edit($request->user(), $model, $data['message'], isset($data['subject']) ? trim($data['subject']) : null);
         $this->afterEdit($request, $model);
+        Draft::forget($request->user(), "post:{$model->id}");
 
         return redirect($model->url());
     }

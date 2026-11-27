@@ -24,7 +24,7 @@ class PostingIdentity
     public const ACCOUNT = 'account';
 
     /**
-     * @return list<array{value: string, label: string, shared: bool}>
+     * @return list<array{value: string, label: string, shared: bool, light?: string|null, dark?: string|null}>
      */
     public function options(User $user, bool $includeShared = true): array
     {
@@ -36,6 +36,9 @@ class PostingIdentity
                 'value' => self::characterValue($character->id),
                 'label' => $character->is_shared ? "{$character->name} (shared)" : $character->name,
                 'shared' => $character->is_shared,
+                // Speech colours, for the editor's preview of [speech] and friends.
+                'light' => $character->speech_color_light,
+                'dark' => $character->speech_color_dark,
             ])->values()->all(),
         ];
     }

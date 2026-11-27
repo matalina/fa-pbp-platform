@@ -1,28 +1,39 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { nextTick } from 'vue';
+import { computed, nextTick } from 'vue';
 import PostEditor from '@/components/editor/PostEditor.vue';
 import IdentitySelect from '@/components/forums/IdentitySelect.vue';
-import type { IdentityOption, PostCard } from '@/types/forums';
+import { posterFor } from '@/lib/poster';
+import type { Draft, IdentityOption, PostCard } from '@/types/forums';
 
 const props = defineProps<{
     threadId: number;
     identities: IdentityOption[];
     defaultIdentity: string;
     allowsNsfw: boolean;
+    draft?: Draft | null;
 }>();
 
 const form = useForm({
-    message: '',
-    identity: props.defaultIdentity,
+    message: props.draft?.message ?? '',
+    identity:
+        props.draft?.identity &&
+        props.identities.some((o) => o.value === props.draft?.identity)
+            ? props.draft.identity
+            : props.defaultIdentity,
     nsfw: false,
 });
 
 function submit(): void {
     form.post(`/forums/t/${props.threadId}/reply`, {
-        onSuccess: () => form.reset('message', 'nsfw'),
+        onSuccess: () => {
+            form.message = '';
+            form.nsfw = false;
+        },
     });
 }
+
+const poster = computed(() => posterFor(props.identities, form.identity));
 
 /**
  * Adds a quote of a post at the end of the reply, MyBB style.
@@ -64,6 +75,10 @@ defineExpose({ insertQuote });
                 v-model="form.message"
                 label="Your reply"
                 :rows="6"
+                :draft-key="`thread:${threadId}`"
+                :draft-identity="form.identity"
+                :draft-saved-at="draft?.savedAt ?? null"
+                :poster="poster"
                 :error="form.errors.message"
             />
             <div class="flex flex-wrap items-center justify-between gap-3">

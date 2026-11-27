@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import PostEditor from '@/components/editor/PostEditor.vue';
 import IdentitySelect from '@/components/forums/IdentitySelect.vue';
@@ -50,8 +50,6 @@ function cancelEdit(): void {
 
 const action =
     'min-h-10 rounded border-0 bg-transparent px-3 text-[13px] font-semibold text-link hover:text-link-hover';
-
-defineExpose({ reload: () => router.reload() });
 </script>
 
 <template>
@@ -171,6 +169,9 @@ defineExpose({ reload: () => router.reload() });
                     :id="`edit-${post.id}`"
                     v-model="edit.message"
                     label="Edit your post"
+                    :flavour="post.format"
+                    :draft-key="`post:${post.id}`"
+                    :poster="{ name: post.author.name, colours: null }"
                     :error="edit.errors.message"
                 />
                 <div class="flex gap-2">

@@ -4,7 +4,9 @@ import PostEditor from '@/components/editor/PostEditor.vue';
 import Breadcrumb from '@/components/forums/Breadcrumb.vue';
 import ForumHead from '@/components/forums/ForumHead.vue';
 import IdentitySelect from '@/components/forums/IdentitySelect.vue';
-import type { Crumb, ForumKind, IdentityOption } from '@/types/forums';
+import { computed } from 'vue';
+import { posterFor } from '@/lib/poster';
+import type { Crumb, Draft, ForumKind, IdentityOption } from '@/types/forums';
 
 const props = defineProps<{
     forum: { id: number; name: string; url: string; kind: ForumKind };
@@ -12,14 +14,21 @@ const props = defineProps<{
     identities: IdentityOption[];
     default: string;
     allowsNsfw?: boolean;
+    draft?: Draft | null;
 }>();
 
 const form = useForm({
-    subject: '',
-    message: '',
-    identity: props.default,
+    subject: props.draft?.subject ?? '',
+    message: props.draft?.message ?? '',
+    identity:
+        props.draft?.identity &&
+        props.identities.some((o) => o.value === props.draft?.identity)
+            ? props.draft.identity
+            : props.default,
     nsfw: false,
 });
+
+const poster = computed(() => posterFor(props.identities, form.identity));
 
 function submit(): void {
     form.post(`/forums/${props.forum.id}/threads`);
@@ -67,6 +76,11 @@ function submit(): void {
                 v-model="form.message"
                 label="Your post"
                 :rows="12"
+                :draft-key="`forum:${forum.id}`"
+                :draft-subject="form.subject"
+                :draft-identity="form.identity"
+                :draft-saved-at="draft?.savedAt ?? null"
+                :poster="poster"
                 :error="form.errors.message"
             />
             <div class="flex flex-wrap items-center justify-between gap-3">

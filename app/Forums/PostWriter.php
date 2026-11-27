@@ -2,6 +2,7 @@
 
 namespace App\Forums;
 
+use App\Formatting\PostFormatter;
 use App\Models\Character;
 use App\Models\Forum;
 use App\Models\Post;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PostWriter
 {
-    public function __construct(private Subscriptions $subscriptions) {}
+    public function __construct(private Subscriptions $subscriptions, private PostFormatter $formatter) {}
 
     /**
      * @param  array{nsfw?: bool, past_life_id?: int|null}  $options
@@ -51,6 +52,7 @@ class PostWriter
         DB::transaction(function () use ($editor, $post, $message, $subject) {
             $post->forceFill([
                 'message' => $message,
+                'parsed' => $this->formatter->parse($message, $post->format),
                 'edited_at' => now(),
                 'edited_by' => $editor->id,
             ])->save();
@@ -135,6 +137,7 @@ class PostWriter
             'character_id' => $as?->id,
             'past_life_id' => $options['past_life_id'] ?? null,
             'message' => $message,
+            'parsed' => $this->formatter->parse($message, Post::FORMAT_MIXED),
             'format' => Post::FORMAT_MIXED,
         ]);
 

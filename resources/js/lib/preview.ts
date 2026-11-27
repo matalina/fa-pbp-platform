@@ -1,0 +1,141 @@
+import { requestJson } from '@/lib/http';
+
+/**
+ * The live preview: s9e/TextFormatter's JavaScript port renders the post
+ * in the browser exactly as the server will, then the character tags get
+ * their speech colours, like the server's finishing step.
+ */
+type Formatter = { preview: (text: string, target: HTMLElement) => void };
+type Flavour = 'mixed' | 'mybb';
+
+declare global {
+    interface Window {
+        s9e?: { TextFormatter?: Formatter };
+    }
+}
+
+const formatters: Partial<Record<Flavour, Promise<Formatter>>> = {};
+
+export function loadFormatter(flavour: Flavour): Promise<Formatter> {
+    // The script sets one global, so flavours load one after another.
+    const previous = Object.values(formatters).at(-1) ?? Promise.resolve(null);
+
+    return (formatters[flavour] ??= previous.then(
+        () =>
+            new Promise<Formatter>((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = `/forums/formatter/${flavour}.js`;
+                script.async = true;
+                script.onload = () => {
+                    const formatter = window.s9e?.TextFormatter;
+
+                    if (!formatter) {
+                        reject(new Error('The preview could not start.'));
+
+                        return;
+                    }
+
+                    resolve({ preview: formatter.preview.bind(formatter) });
+                };
+                script.onerror = () =>
+                    reject(new Error('The preview could not load.'));
+                document.head.appendChild(script);
+            }),
+    ));
+}
+
+export type Colours = {
+    id: number;
+    name: string;
+    light: string | null;
+    dark: string | null;
+};
+
+const lookups = new Map<string, Colours | null>();
+
+async function lookup(names: string[]): Promise<void> {
+    const missing = names.filter((name) => !lookups.has(name));
+
+    if (missing.length === 0) {
+        return;
+    }
+
+    const query = missing
+        .map((name) => `who[]=${encodeURIComponent(name)}`)
+        .join('&');
+
+    try {
+        const found = await requestJson<Record<string, Colours | null>>(
+            'GET',
+            `/forums/characters/colours?${query}`,
+        );
+
+        for (const name of missing) {
+            lookups.set(name, found[name] ?? null);
+        }
+    } catch {
+        // Leave them uncoloured; the post still renders.
+    }
+}
+
+function paint(
+    el: HTMLElement,
+    colours: Colours | null,
+    darkOnly: boolean,
+): void {
+    el.style.removeProperty('--fa-cl');
+    el.style.removeProperty('--fa-cd');
+
+    if (!colours) {
+        return;
+    }
+
+    if (colours.light && !darkOnly) {
+        el.style.setProperty('--fa-cl', colours.light);
+    }
+
+    if (colours.dark) {
+        el.style.setProperty('--fa-cd', colours.dark);
+    }
+}
+
+/**
+ * Colours the character tags in a rendered preview. "poster" is whoever
+ * the post is being written as.
+ */
+export async function finishPreview(
+    root: HTMLElement,
+    poster: { name: string; colours: Colours | null },
+): Promise<void> {
+    const tags = [...root.querySelectorAll<HTMLElement>('[data-fa-char]')];
+    const names = tags
+        .map((el) => el.dataset.faWho ?? '')
+        .filter((who) => who !== '');
+
+    await lookup([...new Set(names)]);
+
+    for (const el of tags) {
+        const who = el.dataset.faWho ?? '';
+        const scroll = el.classList.contains('fa-scroll-who');
+        const colours =
+            who === '' ? poster.colours : (lookups.get(who) ?? null);
+
+        paint(el, colours, scroll);
+
+        if (who !== '') {
+            el.title = colours
+                ? `Matched ${colours.name}`
+                : `No character called “${who}”`;
+        }
+
+        if (scroll && el.textContent === '') {
+            el.textContent = who === '' ? poster.name : (colours?.name ?? who);
+        }
+    }
+
+    for (const el of root.querySelectorAll<HTMLElement>('[data-fa-upload]')) {
+        if (el.textContent === '') {
+            el.textContent = `Attachment ${el.dataset.faUpload}`;
+        }
+    }
+}

@@ -12,6 +12,8 @@
 @import '@fontsource/barlow-condensed/700.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
+/* Caveat (SIL Open Font License 1.1): the handwritten font for [letter]. */
+@import '@fontsource/caveat/500.css';
 
 /* Font Awesome's own rules, kept in a layer so Tailwind sizes still win. */
 @import '@fortawesome/fontawesome-svg-core/styles.css' layer(base);
@@ -42,6 +44,7 @@
     --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
     --font-wordmark: 'Third Man', 'Barlow Condensed', sans-serif;
+    --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 1px);
@@ -180,5 +183,223 @@
 
     .fa-kicker {
         @apply font-mono text-xs tracking-[0.12em] text-link uppercase;
+    }
+}
+
+/*
+ * Post content: what BBCode and Markdown render to. Old posts keep their
+ * own [color], [font] and [size]; everything else takes the theme.
+ */
+@layer components {
+    .fa-post {
+        overflow-wrap: anywhere;
+    }
+
+    .fa-post p {
+        margin: 0 0 0.9em;
+    }
+
+    .fa-post p:last-child {
+        margin-bottom: 0;
+    }
+
+    .fa-post ul,
+    .fa-post ol {
+        margin: 0.5em 0;
+        padding-left: 1.6em;
+    }
+
+    .fa-post ul {
+        list-style: disc;
+    }
+
+    .fa-post ol {
+        list-style: decimal;
+    }
+
+    .fa-post h1,
+    .fa-post h2,
+    .fa-post h3 {
+        margin: 0.6em 0 0.3em;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    .fa-post h1 {
+        font-size: 1.6em;
+    }
+
+    .fa-post h2 {
+        font-size: 1.35em;
+    }
+
+    .fa-post hr {
+        margin: 1em 0;
+        border: 0;
+        border-top: 1px solid var(--fa-line);
+    }
+
+    .fa-post img,
+    .fa-post .fa-img {
+        display: inline-block;
+        max-width: 100%;
+        height: auto;
+    }
+
+    .fa-post code {
+        font-family: var(--font-mono);
+        font-size: 0.9em;
+    }
+
+    .fa-post pre {
+        margin: 0.6em 0;
+        overflow-x: auto;
+        border-radius: 4px;
+        background: var(--fa-chip);
+        padding: 0.8em 1em;
+    }
+
+    .fa-quote {
+        margin: 0.6em 0;
+        border-left: 3px solid var(--fa-brand);
+        background: var(--fa-chip);
+        padding: 0.6em 1em;
+        font-size: 0.95em;
+    }
+
+    .fa-quote cite {
+        display: block;
+        margin-bottom: 0.3em;
+        font-size: 0.85em;
+        font-style: normal;
+        font-weight: 600;
+        color: var(--fa-muted);
+    }
+
+    .fa-spoiler {
+        margin: 0.6em 0;
+        border: 1px solid var(--fa-line);
+        border-radius: 4px;
+    }
+
+    .fa-spoiler > summary {
+        min-height: 40px;
+        cursor: pointer;
+        padding: 0.45em 0.9em;
+        font-weight: 600;
+        color: var(--fa-link);
+    }
+
+    .fa-spoiler > div {
+        border-top: 1px solid var(--fa-line);
+        padding: 0.6em 0.9em;
+    }
+
+    /* Character tags: the speech colour for the reader's mode, else the text colour. */
+    .fa-ct {
+        color: var(--fa-cl, inherit);
+    }
+
+    .dark .fa-ct {
+        color: var(--fa-cd, inherit);
+    }
+
+    .fa-text {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+    }
+
+    .fa-letter {
+        font-family: var(--font-hand);
+        font-size: 1.3em;
+        line-height: 1.4;
+    }
+
+    /* The Scroll: green on black in both modes; only the name takes the character's dark colour. */
+    .fa-scroll {
+        margin: 0.6em 0;
+        border: 1px solid #1f3d1f;
+        border-radius: 4px;
+        background: #050805;
+        padding: 0.7em 1em;
+        font-family: var(--font-mono);
+        font-size: 0.9em;
+        color: #39ff6a;
+    }
+
+    .fa-scroll-head {
+        margin-bottom: 0.35em;
+        font-weight: 600;
+    }
+
+    .fa-scroll-who {
+        color: var(--fa-cd, #39ff6a);
+    }
+
+    .fa-scroll-who::before {
+        content: '> ';
+        color: #39ff6a;
+    }
+
+    .fa-scroll-body {
+        white-space: normal;
+    }
+
+    /* YouTube: a placeholder until the reader selects play. */
+    .fa-video {
+        position: relative;
+        margin: 0.6em 0;
+        max-width: 640px;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #0b0c0d;
+    }
+
+    .fa-video iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+
+    .fa-video-play {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4em;
+        border: 0;
+        background: radial-gradient(circle at center, #2a2d31 0, #0b0c0d 70%);
+        color: #fff;
+        cursor: pointer;
+    }
+
+    .fa-video-label {
+        border-radius: 999px;
+        background: var(--fa-action);
+        padding: 0.55em 1.3em;
+        font-weight: 700;
+    }
+
+    .fa-video-label::before {
+        content: '▶ ';
+    }
+
+    .fa-video-note {
+        font-size: 0.8em;
+        color: #c9cbce;
+    }
+
+    .fa-signature {
+        max-height: 320px;
+        overflow: hidden;
+    }
+
+    .fa-signature img {
+        max-height: 300px;
     }
 }

@@ -42,7 +42,7 @@ class PostCards
                 'createdAt' => $post->created_at?->toIso8601String(),
                 'editedAt' => $post->edited_at?->toIso8601String(),
                 'html' => $html[$post->id],
-                'signatureHtml' => $signature ? $this->formatter->render($signature, Post::FORMAT_MYBB, $post->character_id) : null,
+                'signatureHtml' => $signature ? $this->formatter->renderText($signature, $post->character_id, $post->character?->name) : null,
                 'author' => Identity::card($post->user, $post->character),
                 // Shared characters are posted by many logins; staff see which one.
                 'postedBy' => $staff && $post->character_id !== null && $post->character?->user_id !== $post->user_id
@@ -54,6 +54,7 @@ class PostCards
                 'canChangeIdentity' => $mine,
                 'identity' => PostingIdentity::valueFor($post->character_id),
                 'source' => $post->message,
+                'format' => $post->format,
             ];
         })->all();
     }

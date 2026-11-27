@@ -50,7 +50,20 @@ export type ThreadRow = {
     forum: { id: number; name: string; url: string } | null;
 };
 
-export type IdentityOption = { value: string; label: string; shared: boolean };
+export type IdentityOption = {
+    value: string;
+    label: string;
+    shared: boolean;
+    light?: string | null;
+    dark?: string | null;
+};
+
+export type Draft = {
+    subject: string | null;
+    message: string;
+    identity: string | null;
+    savedAt: string | null;
+};
 
 export type AuthorCard = {
     kind: 'character' | 'account';
@@ -77,6 +90,7 @@ export type PostCard = {
     canChangeIdentity: boolean;
     identity: string;
     source: string | null;
+    format: 'mybb' | 'mixed';
     isNsfw?: boolean;
     hidden?: boolean;
 };

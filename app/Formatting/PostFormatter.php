@@ -2,30 +2,140 @@
 
 namespace App\Formatting;
 
+use App\Models\Character;
 use App\Models\Post;
+use Illuminate\Support\Collection;
 
 /**
- * Turns what members typed into safe HTML.
+ * Renders posts (and signatures) to HTML: s9e renders the stored XML,
+ * then the character tags get each character's light and dark speech
+ * colours as CSS variables, so the page shows whichever matches the
+ * reader's mode, and [attachment] tags get their file.
  */
 class PostFormatter
 {
+    /** @var array<string, string> */
+    private array $signatureCache = [];
+
+    public function __construct(
+        private Formatter $formatter,
+        private AttachmentRenderer $attachments,
+    ) {}
+
+    /**
+     * The XML to store for a post's text.
+     */
+    public function parse(string $text, string $format): string
+    {
+        CharacterTags::flush();
+
+        return $this->formatter->parse($text, $format === Post::FORMAT_MYBB ? 'mybb' : 'mixed');
+    }
+
     /**
      * @param  iterable<Post>  $posts
      * @return array<int, string> post id => HTML
      */
     public function renderPosts(iterable $posts): array
     {
-        $html = [];
+        $raw = [];
+        $posters = [];
+        $names = [];
 
         foreach ($posts as $post) {
-            $html[$post->id] = $this->render($post->message, $post->format, $post->character_id);
+            if ($post->parsed === null) {
+                $post->parsed = $this->parse($post->message, $post->format);
+                $post->saveQuietly();
+            }
+
+            $raw[$post->id] = $this->formatter->render($post->parsed);
+            $posters[$post->id] = $post->character_id;
+            $names[$post->id] = $post->character->name ?? $post->user->name ?? null;
         }
 
-        return $html;
+        return $this->finish($raw, $posters, $names);
     }
 
-    public function render(string $text, string $format, ?int $characterId = null): string
+    /**
+     * A signature (or any text not stored as a post) in the MyBB flavour.
+     */
+    public function renderText(string $text, ?int $posterCharacterId, ?string $posterName = null): string
     {
-        return nl2br(e($text));
+        $key = md5($text);
+        $raw = $this->signatureCache[$key] ??= $this->formatter->render($this->parse($text, Post::FORMAT_MYBB));
+
+        return $this->finish([0 => $raw], [0 => $posterCharacterId], [0 => $posterName])[0];
+    }
+
+    /**
+     * @param  array<int, string>  $raw  key => HTML
+     * @param  array<int, int|null>  $posters  key => character posted as
+     * @param  array<int, string|null>  $names  key => name posted as
+     * @return array<int, string>
+     */
+    public function finish(array $raw, array $posters, array $names = []): array
+    {
+        $ids = array_filter($posters);
+
+        foreach ($raw as $html) {
+            if (preg_match_all('/data-fa-char="(\d+)"/', $html, $matches)) {
+                $ids = [...$ids, ...array_map('intval', $matches[1])];
+            }
+        }
+
+        /** @var Collection<int, Character> $characters */
+        $characters = Character::query()->whereIn('id', array_unique(array_filter($ids)))
+            ->get(['id', 'first_name', 'last_name', 'name', 'speech_color_light', 'speech_color_dark'])
+            ->keyBy('id');
+
+        $out = [];
+
+        foreach ($raw as $key => $html) {
+            $poster = $posters[$key] ?? null;
+            $html = (string) preg_replace_callback(
+                '/(<span class="(fa-ct [^"]*|fa-scroll-who)" data-fa-char=")(\d*)("[^>]*)>(<\/span>)?/',
+                function (array $m) use ($characters, $poster, $names, $key) {
+                    $id = $m[3] === '' ? $poster : (int) $m[3];
+                    $character = $id ? $characters->get($id) : null;
+                    $style = $this->style($character, $m[2] === 'fa-scroll-who');
+                    $tag = $m[1].($id ?? '').$m[4].$style.'>';
+
+                    // An empty [scroll] name: the character's name (or the account's).
+                    if ($m[2] === 'fa-scroll-who' && ($m[5] ?? '') !== '') {
+                        preg_match('/data-fa-who="([^"]*)"/', $m[4], $who);
+                        $name = $character !== null ? e($character->name) : ($m[3] === '' ? e($names[$key] ?? '') : ($who[1] ?? ''));
+                        $tag .= $name.'</span>';
+                    } elseif (($m[5] ?? '') !== '') {
+                        $tag .= '</span>';
+                    }
+
+                    return $tag;
+                },
+                $html,
+            );
+
+            $out[$key] = $this->attachments->fill($html);
+        }
+
+        return $out;
+    }
+
+    private function style(?Character $character, bool $darkOnly): string
+    {
+        if ($character === null) {
+            return '';
+        }
+
+        $vars = [];
+
+        if (! $darkOnly && $character->speech_color_light) {
+            $vars[] = '--fa-cl:'.$character->speech_color_light;
+        }
+
+        if ($character->speech_color_dark) {
+            $vars[] = '--fa-cd:'.$character->speech_color_dark;
+        }
+
+        return $vars === [] ? '' : ' style="'.e(implode(';', $vars)).'"';
     }
 }

@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { initializeVideos } from '@/lib/videos';
 
 // Font Awesome's CSS is imported in app.css instead, inside a layer.
 fontAwesomeConfig.autoAddCss = false;
@@ -39,6 +40,9 @@ void createInertiaApp({
 
 // Keeps light / dark mode in step with the server...
 initializeTheme();
+
+/// YouTube videos in posts load only when the reader selects play.
+initializeVideos();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
