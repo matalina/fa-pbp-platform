@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Forums;
+
+use App\Models\Character;
+use App\Models\Forum;
+use App\Models\Post;
+use App\Models\Thread;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Writes threads and posts and keeps the MyBB-style counters (replies,
+ * last post, forum thread and post counts) in step.
+ */
+class PostWriter
+{
+    public function __construct(private Subscriptions $subscriptions) {}
+
+    /**
+     * @param  array{nsfw?: bool, past_life_id?: int|null}  $options
+     */
+    public function startThread(User $user, Forum $forum, string $subject, string $message, ?Character $as, array $options = []): Thread
+    {
+        return DB::transaction(function () use ($user, $forum, $subject, $message, $as, $options) {
+            $thread = Thread::create([
+                'forum_id' => $forum->id,
+                'subject' => $subject,
+                'user_id' => $user->id,
+                'character_id' => $as?->id,
+                'last_post_at' => now(),
+            ]);
+
+            $post = $this->addPost($user, $thread, $message, $as, $options);
+            $thread->forceFill(['first_post_id' => $post->id])->save();
+
+            return $thread;
+        });
+    }
+
+    /**
+     * @param  array{nsfw?: bool, past_life_id?: int|null}  $options
+     */
+    public function reply(User $user, Thread $thread, string $message, ?Character $as, array $options = []): Post
+    {
+        return DB::transaction(fn () => $this->addPost($user, $thread, $message, $as, $options));
+    }
+
+    public function edit(User $editor, Post $post, string $message, ?string $subject = null): void
+    {
+        DB::transaction(function () use ($editor, $post, $message, $subject) {
+            $post->forceFill([
+                'message' => $message,
+                'edited_at' => now(),
+                'edited_by' => $editor->id,
+            ])->save();
+
+            if ($subject !== null && $post->thread->first_post_id === $post->id) {
+                $post->thread->forceFill(['subject' => $subject])->save();
+            }
+        });
+    }
+
+    /**
+     * Changes who a post shows as. Thread starter and last-poster details
+     * follow when the post is the first or the last one.
+     */
+    public function changeIdentity(Post $post, ?Character $as): void
+    {
+        DB::transaction(function () use ($post, $as) {
+            $post->forceFill(['character_id' => $as?->id])->save();
+            $thread = $post->thread;
+
+            if ($thread->first_post_id === $post->id) {
+                $thread->character_id = $as?->id;
+            }
+
+            if ($thread->last_post_id === $post->id) {
+                $thread->last_poster_character_id = $as?->id;
+            }
+
+            $thread->save();
+        });
+    }
+
+    /**
+     * Recounts a thread from its visible posts.
+     */
+    public function recountThread(Thread $thread): void
+    {
+        $posts = Post::query()->where('thread_id', $thread->id)->visible();
+        $first = (clone $posts)->orderBy('created_at')->orderBy('id')->first(['id', 'user_id', 'character_id', 'created_at']);
+        $last = (clone $posts)->orderByDesc('created_at')->orderByDesc('id')->first(['id', 'user_id', 'character_id', 'created_at']);
+
+        $thread->forceFill([
+            'first_post_id' => $first->id ?? $thread->first_post_id,
+            'last_post_id' => $last?->id,
+            'last_post_at' => $last->created_at ?? $thread->created_at,
+            'last_poster_user_id' => $last?->user_id,
+            'last_poster_character_id' => $last?->character_id,
+            'replies' => max(0, (clone $posts)->count() - 1),
+        ])->save();
+    }
+
+    /**
+     * Recounts a forum's own threads and posts (sub-forums keep their own).
+     */
+    public function recountForum(Forum $forum): void
+    {
+        $threads = Thread::query()->where('forum_id', $forum->id)->visible();
+        $last = (clone $threads)->whereNotNull('last_post_at')->orderByDesc('last_post_at')->first(['last_post_id', 'last_post_at']);
+
+        $forum->forceFill([
+            'threads' => (clone $threads)->count(),
+            'posts' => Post::query()->visible()->where('posts.forum_id', $forum->id)
+                ->join('threads', 'threads.id', '=', 'posts.thread_id')->where('threads.visible', Thread::VISIBLE)->count(),
+            'last_post_id' => $last?->last_post_id,
+            'last_post_at' => $last?->last_post_at,
+        ])->saveQuietly();
+    }
+
+    /**
+     * @param  array{nsfw?: bool, past_life_id?: int|null}  $options
+     */
+    private function addPost(User $user, Thread $thread, string $message, ?Character $as, array $options): Post
+    {
+        $isFirst = $thread->first_post_id === null;
+
+        $post = Post::create([
+            'thread_id' => $thread->id,
+            'forum_id' => $thread->forum_id,
+            'reply_to' => $isFirst ? null : $thread->first_post_id,
+            'subject' => $isFirst ? $thread->subject : null,
+            'user_id' => $user->id,
+            'character_id' => $as?->id,
+            'past_life_id' => $options['past_life_id'] ?? null,
+            'message' => $message,
+            'format' => Post::FORMAT_MIXED,
+        ]);
+
+        $thread->forceFill([
+            'last_post_id' => $post->id,
+            'last_post_at' => $post->created_at,
+            'last_poster_user_id' => $user->id,
+            'last_poster_character_id' => $as?->id,
+            'replies' => $isFirst ? 0 : $thread->replies + 1,
+        ])->save();
+
+        Forum::query()->whereKey($thread->forum_id)->update([
+            'threads' => DB::raw('threads + '.($isFirst ? 1 : 0)),
+            'posts' => DB::raw('posts + 1'),
+            'last_post_id' => $post->id,
+            'last_post_at' => $post->created_at,
+        ]);
+
+        // Writing a post means you've read the thread up to it.
+        app(ReadTracker::class)->markThreadRead($user, $thread, $post->created_at);
+        $this->subscriptions->afterPosting($user, $thread);
+
+        return $post;
+    }
+}

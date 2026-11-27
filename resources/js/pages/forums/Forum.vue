@@ -1,8 +1,18 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import Breadcrumb from '@/components/forums/Breadcrumb.vue';
+import ForumActions from '@/components/forums/ForumActions.vue';
 import ForumHead from '@/components/forums/ForumHead.vue';
 import ForumSection from '@/components/forums/ForumSection.vue';
-import type { Crumb, ForumKind, ForumRow } from '@/types/forums';
+import PageLinks from '@/components/forums/PageLinks.vue';
+import ThreadRowItem from '@/components/forums/ThreadRowItem.vue';
+import type {
+    Crumb,
+    ForumKind,
+    ForumRow,
+    Pagination,
+    ThreadRow,
+} from '@/types/forums';
 
 defineProps<{
     forum: {
@@ -17,6 +27,8 @@ defineProps<{
     };
     breadcrumb: Crumb[];
     subforums: ForumRow[];
+    threads: ThreadRow[];
+    pagination: Pagination;
 }>();
 </script>
 
@@ -51,7 +63,18 @@ defineProps<{
                     This forum is closed to new posts.
                 </p>
             </div>
-            <slot name="actions" />
+            <div class="flex flex-wrap items-center gap-2">
+                <ForumActions
+                    :mark-url="`/forums/${forum.id}/read`"
+                    mark-label="Mark this forum read"
+                />
+                <Link
+                    v-if="forum.canPost && !forum.isCategory"
+                    :href="`/forums/${forum.id}/new`"
+                    class="flex min-h-11 items-center rounded bg-action px-5 text-[15px] font-semibold text-white no-underline hover:text-white"
+                    >New thread</Link
+                >
+            </div>
         </div>
 
         <ForumSection
@@ -60,6 +83,36 @@ defineProps<{
             :forums="subforums"
         />
 
-        <slot />
+        <section
+            v-if="!forum.isCategory"
+            aria-label="Threads"
+            class="overflow-hidden rounded border border-line bg-surface"
+        >
+            <div
+                class="flex items-center justify-between gap-3 bg-brand px-4 py-3.5 text-white sm:px-5"
+            >
+                <h2
+                    class="m-0 font-display text-[22px] font-bold tracking-[0.06em] uppercase"
+                >
+                    Threads
+                </h2>
+                <span class="font-mono text-xs">{{
+                    pagination.total.toLocaleString('en-GB')
+                }}</span>
+            </div>
+            <ThreadRowItem
+                v-for="thread in threads"
+                :key="thread.id"
+                :thread="thread"
+            />
+            <p
+                v-if="threads.length === 0"
+                class="m-0 border-t border-line px-5 py-4 text-subtle"
+            >
+                No threads yet.
+            </p>
+        </section>
+
+        <PageLinks :pagination="pagination" label="Thread pages" />
     </div>
 </template>

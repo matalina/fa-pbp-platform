@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import ForumActions from '@/components/forums/ForumActions.vue';
 import ForumHead from '@/components/forums/ForumHead.vue';
 import ForumSection from '@/components/forums/ForumSection.vue';
 import type { ForumCategory } from '@/types/forums';
@@ -20,7 +21,7 @@ const year = computed(() => page.props.site.gameYear);
                 <span class="fa-kicker">IC date · {{ year }} · Moscow</span>
                 <h1 class="fa-heading m-0 text-[44px] leading-none">Forums</h1>
             </div>
-            <slot name="actions" />
+            <ForumActions />
         </div>
 
         <p

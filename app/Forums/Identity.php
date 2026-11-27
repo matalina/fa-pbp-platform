@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Forums;
+
+use App\Actions\Accounts\DeleteMember;
+use App\Models\Character;
+use App\Models\User;
+
+/**
+ * How a post or thread shows who made it: the character it was posted as,
+ * or the account. A deleted member's account shows as "Deleted member";
+ * their characters keep their names.
+ */
+class Identity
+{
+    public static function name(?User $user, ?Character $character): string
+    {
+        if ($character !== null) {
+            return $character->name;
+        }
+
+        return self::accountName($user);
+    }
+
+    public static function accountName(?User $user): string
+    {
+        if ($user === null) {
+            return 'Unknown member';
+        }
+
+        return $user->isDeletedMember() ? DeleteMember::DISPLAY_NAME : $user->name;
+    }
+
+    /**
+     * @return array{kind: string, name: string, initials: string, avatar: string|null, subtitle: string, characterId: int|null}
+     */
+    public static function card(?User $user, ?Character $character): array
+    {
+        $name = self::name($user, $character);
+
+        if ($character !== null) {
+            $subtitle = $character->is_shared
+                ? 'Shared character'
+                : 'Character of '.self::accountName($character->owner);
+        } else {
+            $subtitle = 'Account';
+        }
+
+        return [
+            'kind' => $character !== null ? 'character' : 'account',
+            'name' => $name,
+            'initials' => self::initials($name),
+            'avatar' => self::avatarUrl($character !== null ? $character->avatar : ($user?->isDeletedMember() ? null : $user?->avatar)),
+            'subtitle' => $subtitle,
+            'characterId' => $character?->id,
+        ];
+    }
+
+    public static function initials(string $name): string
+    {
+        $words = preg_split('/\s+/u', trim($name)) ?: [];
+        $letters = array_map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)), array_slice($words, 0, 2));
+
+        return implode('', $letters) ?: '?';
+    }
+
+    /**
+     * Avatars are either a full address (an upload, or another site) or a
+     * MyBB-relative path that the import has not brought across yet.
+     */
+    public static function avatarUrl(?string $avatar): ?string
+    {
+        if ($avatar === null || $avatar === '') {
+            return null;
+        }
+
+        if (str_starts_with($avatar, '/') || preg_match('#^https?://#i', $avatar)) {
+            return $avatar;
+        }
+
+        return null;
+    }
+}

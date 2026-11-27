@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { Head, useForm } from '@inertiajs/vue3';
+import Heading from '@/components/Heading.vue';
+import { Button } from '@/components/ui/button';
+
+const props = defineProps<{ subscribeOnPost: boolean }>();
+
+const form = useForm({ subscribe_on_post: props.subscribeOnPost });
+
+function save(): void {
+    form.put('/settings/forums', { preserveScroll: true });
+}
+</script>
+
+<template>
+    <Head title="Forum settings" />
+
+    <h1 class="sr-only">Forum settings</h1>
+
+    <div class="space-y-6">
+        <Heading
+            variant="small"
+            title="Forum settings"
+            description="How the forums follow threads for you"
+        />
+
+        <form class="space-y-6" @submit.prevent="save">
+            <label class="flex items-start gap-3">
+                <input
+                    v-model="form.subscribe_on_post"
+                    type="checkbox"
+                    class="mt-1 size-[18px] accent-brand"
+                />
+                <span>
+                    <span class="block font-semibold"
+                        >Subscribe to threads I post in</span
+                    >
+                    <span class="block text-sm text-subtle">
+                        Off unless you turn it on. Each thread’s own Subscribe
+                        button overrides this, and unsubscribing from a thread
+                        sticks even if you post there again.
+                    </span>
+                </span>
+            </label>
+
+            <Button type="submit" class="min-h-11" :disabled="form.processing"
+                >Save</Button
+            >
+        </form>
+    </div>
+</template>

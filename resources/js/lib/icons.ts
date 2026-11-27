@@ -7,10 +7,12 @@
  */
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import {
+    faAlignCenter,
     faArrowRightFromBracket,
     faArrowsRotate,
     faBars,
     faBell,
+    faBold,
     faBookOpen,
     faCheck,
     faChevronDown,
@@ -23,31 +25,54 @@ import {
     faCircleInfo,
     faCircleNotch,
     faCircleXmark,
+    faCode,
     faCodeBranch,
+    faComment,
     faCopy,
     faDesktop,
     faEllipsis,
+    faEnvelopeOpenText,
     faEye,
     faEyeSlash,
     faFolder,
+    faFont,
     faGear,
+    faImage,
+    faItalic,
     faKey,
+    faLink,
+    faListUl,
     faLock,
     faMagnifyingGlass,
     faMinus,
+    faMobileScreen,
     faMoon,
+    faPalette,
+    faPaperclip,
+    faPen,
     faQrcode,
+    faQuoteLeft,
+    faReply,
     faShieldHalved,
     faSliders,
     faSort,
+    faStrikethrough,
     faSun,
     faTableCells,
+    faTerminal,
+    faTextHeight,
+    faThumbtack,
     faTrashCan,
     faTriangleExclamation,
+    faUnderline,
+    faUpload,
     faUser,
     faUserCheck,
+    faUserPen,
+    faVideo,
     faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import { faBell as faBellRegular } from '@fortawesome/free-regular-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import type { FunctionalComponent } from 'vue';
 import { h } from 'vue';
@@ -111,3 +136,30 @@ export const UserCheck = icon(faUserCheck);
 export const UserIcon = icon(faUser);
 export const X = icon(faXmark);
 export const XIcon = icon(faXmark);
+
+// Forums and the editor
+export const AlignCenter = icon(faAlignCenter);
+export const BellRegular = icon(faBellRegular);
+export const Bold = icon(faBold);
+export const Code = icon(faCode);
+export const Font = icon(faFont);
+export const ImageIcon = icon(faImage);
+export const Italic = icon(faItalic);
+export const LinkIcon = icon(faLink);
+export const ListUl = icon(faListUl);
+export const Letter = icon(faEnvelopeOpenText);
+export const Palette = icon(faPalette);
+export const Paperclip = icon(faPaperclip);
+export const Pen = icon(faPen);
+export const Phone = icon(faMobileScreen);
+export const QuoteLeft = icon(faQuoteLeft);
+export const Reply = icon(faReply);
+export const Speech = icon(faComment);
+export const Strikethrough = icon(faStrikethrough);
+export const Terminal = icon(faTerminal);
+export const TextHeight = icon(faTextHeight);
+export const Thumbtack = icon(faThumbtack);
+export const Underline = icon(faUnderline);
+export const Upload = icon(faUpload);
+export const UserPen = icon(faUserPen);
+export const Video = icon(faVideo);

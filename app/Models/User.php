@@ -56,11 +56,15 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property Carbon|null $forums_read_at
+ * @property Carbon|null $last_active_at
+ * @property Carbon|null $last_visit_at
+ * @property bool $subscribe_on_post
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'avatar', 'signature', 'timezone'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'name_key', 'birthdate', 'legacy_password', 'legacy_salt', 'legacy_password_type'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'name_key', 'birthdate', 'legacy_password', 'legacy_salt', 'legacy_password_type', 'forums_read_at', 'last_active_at', 'last_visit_at'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -89,6 +93,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'birthdate' => 'date',
             'rules_accepted_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
+            'forums_read_at' => 'datetime',
+            'last_active_at' => 'datetime',
+            'last_visit_at' => 'datetime',
+            'subscribe_on_post' => 'boolean',
         ];
     }
 

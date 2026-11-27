@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Http\Controllers\Forums;
+
+use App\Forums\ForumAccess;
+use App\Forums\ForumPresenter;
+use App\Forums\PostingIdentity;
+use App\Forums\PostWriter;
+use App\Forums\ThreadVisibility;
+use App\Http\Controllers\Controller;
+use App\Models\Forum;
+use App\Models\Post;
+use App\Models\Thread;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Starting threads, replying, editing your own posts and changing who
+ * your own posts were made as.
+ */
+class PostingController extends Controller
+{
+    public const MAX_MESSAGE = 100_000;
+
+    public function __construct(
+        private ForumAccess $access,
+        private PostingIdentity $identities,
+        private PostWriter $writer,
+        private ThreadVisibility $visibility,
+    ) {}
+
+    public function create(Request $request, ForumPresenter $presenter, int $forum): Response
+    {
+        $model = $this->postableForum($request, $forum);
+        $user = $request->user();
+
+        return Inertia::render('forums/NewThread', [
+            'forum' => ['id' => $model->id, 'name' => $model->name, 'url' => $model->url(), 'kind' => $model->kind->value],
+            'breadcrumb' => [...$presenter->breadcrumb($model), ['id' => $model->id, 'name' => $model->name, 'url' => $model->url()]],
+            'identities' => $this->identities->options($user),
+            'default' => $this->identities->default($user, $model),
+        ]);
+    }
+
+    public function store(Request $request, int $forum): RedirectResponse
+    {
+        $model = $this->postableForum($request, $forum);
+        $data = $request->validate([
+            'subject' => ['required', 'string', 'max:120'],
+            'message' => ['required', 'string', 'max:'.self::MAX_MESSAGE],
+            'identity' => ['required', 'string'],
+            'past_life_id' => ['nullable', 'integer'],
+        ]);
+
+        $as = $this->identities->resolve($request->user(), $data['identity']);
+        $pastLife = $this->identities->checkPastLife($model, $as, $data['past_life_id'] ?? null);
+
+        $thread = $this->writer->startThread($request->user(), $model, trim($data['subject']), $data['message'], $as, [
+            'past_life_id' => $pastLife,
+            ...$this->extraOptions($request, true),
+        ]);
+
+        return redirect($thread->url());
+    }
+
+    public function reply(Request $request, int $thread): RedirectResponse
+    {
+        $model = Thread::query()->findOrFail($thread);
+        $forum = $this->access->find($model->forum_id);
+
+        abort_if($forum === null || ! $this->visibility->canSeeThread($request->user(), $model), 404);
+        abort_unless($this->access->canPost($request->user(), $forum), 403);
+        abort_if($model->is_closed && ! $this->access->moderates($request->user()), 403, 'This thread is closed.');
+
+        $data = $request->validate([
+            'message' => ['required', 'string', 'max:'.self::MAX_MESSAGE],
+            'identity' => ['required', 'string'],
+            'past_life_id' => ['nullable', 'integer'],
+        ]);
+
+        $as = $this->identities->resolve($request->user(), $data['identity']);
+        $pastLife = $this->identities->checkPastLife($forum, $as, $data['past_life_id'] ?? null);
+
+        $post = $this->writer->reply($request->user(), $model, $data['message'], $as, [
+            'past_life_id' => $pastLife,
+            ...$this->extraOptions($request, false),
+        ]);
+
+        return redirect($post->url());
+    }
+
+    public function update(Request $request, int $post): RedirectResponse
+    {
+        $model = $this->ownPost($request, $post);
+        abort_if($model->thread->is_closed && ! $this->access->moderates($request->user()), 403, 'This thread is closed.');
+
+        $isFirst = $model->thread->first_post_id === $model->id;
+        $data = $request->validate([
+            'message' => ['required', 'string', 'max:'.self::MAX_MESSAGE],
+            'subject' => [$isFirst ? 'required' : 'prohibited', 'string', 'max:120'],
+        ]);
+
+        $this->writer->edit($request->user(), $model, $data['message'], isset($data['subject']) ? trim($data['subject']) : null);
+        $this->afterEdit($request, $model);
+
+        return redirect($model->url());
+    }
+
+    /**
+     * Posted as the wrong one? Members can change who their own posts were
+     * made as, but only to their own account or their own characters.
+     */
+    public function changeIdentity(Request $request, int $post): RedirectResponse
+    {
+        $model = $this->ownPost($request, $post);
+        $data = $request->validate(['identity' => ['required', 'string']]);
+        $as = $this->identities->resolve($request->user(), $data['identity'], includeShared: false);
+
+        $this->writer->changeIdentity($model, $as);
+
+        return redirect($model->url());
+    }
+
+    /**
+     * Hook for options later pieces add (NSFW flags).
+     *
+     * @return array<string, mixed>
+     */
+    protected function extraOptions(Request $request, bool $newThread): array
+    {
+        return [];
+    }
+
+    protected function afterEdit(Request $request, Post $post): void {}
+
+    private function postableForum(Request $request, int $forum): Forum
+    {
+        $model = $this->access->find($forum);
+
+        abort_if($model === null || ! $this->access->canView($request->user(), $model), 404);
+        abort_unless($this->access->canPost($request->user(), $model), 403);
+
+        return $model;
+    }
+
+    private function ownPost(Request $request, int $post): Post
+    {
+        $model = Post::query()->visible()->with('thread')->findOrFail($post);
+        $forum = $this->access->find($model->forum_id);
+        $user = $request->user();
+
+        abort_if($forum === null || ! $this->access->canView($user, $forum), 404);
+        abort_unless($user->isApproved() && $model->user_id === $user->id, 403);
+
+        return $model;
+    }
+}

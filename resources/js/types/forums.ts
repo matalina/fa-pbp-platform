@@ -30,3 +30,53 @@ export type ForumCategory = {
 };
 
 export type Crumb = { id: number; name: string; url: string };
+
+export type Pagination = { current: number; last: number; total: number };
+
+export type ThreadRow = {
+    id: number;
+    subject: string;
+    url: string;
+    newUrl: string;
+    startedBy: string;
+    startedAt: string | null;
+    replies: number;
+    views: number;
+    isSticky: boolean;
+    isClosed: boolean;
+    isNsfw: boolean;
+    unread: boolean;
+    lastPost: { by: string; at: string; url: string } | null;
+    forum: { id: number; name: string; url: string } | null;
+};
+
+export type IdentityOption = { value: string; label: string; shared: boolean };
+
+export type AuthorCard = {
+    kind: 'character' | 'account';
+    name: string;
+    initials: string;
+    avatar: string | null;
+    subtitle: string;
+    characterId: number | null;
+};
+
+export type PostCard = {
+    id: number;
+    number: number;
+    url: string;
+    createdAt: string | null;
+    editedAt: string | null;
+    html: string;
+    signatureHtml: string | null;
+    author: AuthorCard;
+    postedBy: string | null;
+    isFirst: boolean;
+    isMine: boolean;
+    canEdit: boolean;
+    canChangeIdentity: boolean;
+    identity: string;
+    source: string | null;
+    isNsfw?: boolean;
+    hidden?: boolean;
+};

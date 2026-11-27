@@ -23,6 +23,10 @@ const sidebarNavItems: NavItem[] = [
         title: 'Appearance',
         href: editAppearance(),
     },
+    {
+        title: 'Forums',
+        href: '/settings/forums',
+    },
 ];
 
 const { isCurrentOrParentUrl } = useCurrentUrl();

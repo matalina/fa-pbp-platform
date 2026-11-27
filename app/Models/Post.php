@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\PostFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * A post. Imported posts keep their MyBB pid. It always records the login
+ * that wrote it (user_id) and, optionally, the character it was posted as.
+ *
+ * @property int $id
+ * @property int $thread_id
+ * @property int $forum_id
+ * @property int|null $reply_to
+ * @property string|null $subject
+ * @property int|null $user_id
+ * @property int|null $character_id
+ * @property int|null $original_character_id
+ * @property int|null $past_life_id
+ * @property string $message
+ * @property string $format
+ * @property bool $include_signature
+ * @property Carbon|null $edited_at
+ * @property int|null $edited_by
+ * @property int $visible
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+class Post extends Model
+{
+    /** @use HasFactory<PostFactory> */
+    use HasFactory;
+
+    public const VISIBLE = 1;
+
+    /** BBCode only, rendered as MyBB did: every imported post. */
+    public const FORMAT_MYBB = 'mybb';
+
+    /** BBCode and Markdown: new posts. */
+    public const FORMAT_MIXED = 'mixed';
+
+    protected $guarded = ['id'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'format' => self::FORMAT_MIXED,
+        'include_signature' => true,
+        'visible' => self::VISIBLE,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'include_signature' => 'boolean',
+            'edited_at' => 'datetime',
+            'visible' => 'integer',
+        ];
+    }
+
+    public function url(): string
+    {
+        return "/forums/p/{$this->id}";
+    }
+
+    /**
+     * @param  Builder<Post>  $query
+     */
+    public function scopeVisible(Builder $query): void
+    {
+        $query->where('posts.visible', self::VISIBLE);
+    }
+
+    /**
+     * @return BelongsTo<Thread, $this>
+     */
+    public function thread(): BelongsTo
+    {
+        return $this->belongsTo(Thread::class);
+    }
+
+    /**
+     * @return BelongsTo<Forum, $this>
+     */
+    public function forum(): BelongsTo
+    {
+        return $this->belongsTo(Forum::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Character, $this>
+     */
+    public function character(): BelongsTo
+    {
+        return $this->belongsTo(Character::class);
+    }
+
+    /**
+     * @return BelongsTo<Character, $this>
+     */
+    public function originalCharacter(): BelongsTo
+    {
+        return $this->belongsTo(Character::class, 'original_character_id');
+    }
+}

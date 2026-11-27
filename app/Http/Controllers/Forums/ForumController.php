@@ -5,20 +5,34 @@ namespace App\Http\Controllers\Forums;
 use App\Forums\ForumAccess;
 use App\Forums\ForumPresenter;
 use App\Forums\ForumRows;
+use App\Forums\ThreadRows;
+use App\Forums\ThreadVisibility;
 use App\Http\Controllers\Controller;
 use App\Models\Forum;
+use App\Models\Thread;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * One forum (or category): its sub-forums and threads.
+ * One forum (or category): its sub-forums and threads, pinned first, then
+ * by latest post.
  */
 class ForumController extends Controller
 {
-    public function show(Request $request, ForumAccess $access, ForumPresenter $presenter, ForumRows $rows, int $forum, ?string $slug = null): Response|RedirectResponse
-    {
+    public const PER_PAGE = 25;
+
+    public function show(
+        Request $request,
+        ForumAccess $access,
+        ForumPresenter $presenter,
+        ForumRows $rows,
+        ThreadRows $threadRows,
+        ThreadVisibility $visibility,
+        int $forum,
+        ?string $slug = null,
+    ): Response|RedirectResponse {
         $user = $request->user();
         $model = $access->find($forum) ?? Forum::find($forum);
 
@@ -31,6 +45,12 @@ class ForumController extends Controller
         $subforums = $access->visibleChildren($user, $model)
             ->map(fn (Forum $child) => $presenter->row($user, $child))
             ->all();
+
+        $threads = $visibility->limitThreads(Thread::query()->where('forum_id', $model->id), $user)
+            ->orderByDesc('is_sticky')
+            ->orderByDesc('last_post_at')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
         return Inertia::render('forums/Forum', [
             'forum' => [
@@ -45,6 +65,8 @@ class ForumController extends Controller
             ],
             'breadcrumb' => $presenter->breadcrumb($model),
             'subforums' => $rows->finish($user, $subforums),
+            'threads' => $threadRows->rows($user, $threads->getCollection()),
+            'pagination' => ['current' => $threads->currentPage(), 'last' => $threads->lastPage(), 'total' => $threads->total()],
         ]);
     }
 }
