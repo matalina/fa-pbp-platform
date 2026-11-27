@@ -39,6 +39,11 @@ jobs:
           touch database/database.sqlite
           composer setup
 
+      - name: Build and check server-side rendering
+        run: |
+          npm run build:ssr
+          node scripts/ssr-smoke.mjs
+
       - name: Run CI Checks
         env:
           DB_CONNECTION: sqlite

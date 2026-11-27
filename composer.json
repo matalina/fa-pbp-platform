@@ -55,6 +55,10 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "build:ssr": [
+            "npm run build:ssr",
+            "@php artisan inertia:stop-ssr"
+        ],
         "lint": [
             "pint --parallel"
         ],

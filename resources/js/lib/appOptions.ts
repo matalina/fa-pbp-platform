@@ -1,0 +1,35 @@
+import type { App, Component } from 'vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import AuthLayout from '@/layouts/AuthLayout.vue';
+import SettingsLayout from '@/layouts/settings/Layout.vue';
+
+/**
+ * What the browser app (app.ts) and the server renderer (ssr.ts) share,
+ * so both build the same page.
+ */
+const appName = import.meta.env.VITE_APP_NAME || 'The First Age';
+
+export function pageTitle(title: string): string {
+    return title ? `${title} · ${appName}` : appName;
+}
+
+export function pageLayout(name: string): Component | Component[] {
+    switch (true) {
+        case name.startsWith('auth/'):
+            return AuthLayout;
+        case name.startsWith('settings/'):
+            return [AppLayout, SettingsLayout];
+        default:
+            return AppLayout;
+    }
+}
+
+export function setUpApp(app: App): void {
+    app.directive('focus', {
+        mounted: (el: HTMLElement, shouldFocus) => {
+            if (shouldFocus.value !== false) {
+                el.focus();
+            }
+        },
+    });
+}
