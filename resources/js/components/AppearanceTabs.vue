@@ -1,33 +1,46 @@
 <script setup lang="ts">
-import { Monitor, Moon, Sun } from '@lucide/vue';
+import { computed } from 'vue';
+import type { AppearanceChoice } from '@/composables/useAppearance';
 import { useAppearance } from '@/composables/useAppearance';
 
-const { appearance, updateAppearance } = useAppearance();
+const { preference, siteDefault, updateAppearance } = useAppearance();
 
-const tabs = [
-    { value: 'light', Icon: Sun, label: 'Light' },
-    { value: 'dark', Icon: Moon, label: 'Dark' },
-    { value: 'system', Icon: Monitor, label: 'System' },
-] as const;
+const defaultName = computed(
+    () =>
+        ({ dark: 'dark', light: 'light', system: 'match my device' })[
+            siteDefault.value
+        ],
+);
+
+const options = computed<{ value: AppearanceChoice; label: string }[]>(() => [
+    { value: 'default', label: `Site default (${defaultName.value})` },
+    { value: 'dark', label: 'Dark' },
+    { value: 'light', label: 'Light' },
+    { value: 'system', label: 'Match my device' },
+]);
+
+const selected = computed<AppearanceChoice>(
+    () => preference.value ?? 'default',
+);
 </script>
 
 <template>
-    <div
-        class="inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800"
-    >
-        <button
-            v-for="{ value, Icon, label } in tabs"
-            :key="value"
-            @click="updateAppearance(value)"
-            :class="[
-                'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                appearance === value
-                    ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                    : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-            ]"
+    <fieldset class="flex flex-col gap-2">
+        <legend class="mb-2 text-sm font-semibold text-subtle">Mode</legend>
+        <label
+            v-for="option in options"
+            :key="option.value"
+            class="flex min-h-11 cursor-pointer items-center gap-3 rounded border border-line bg-surface px-4 has-checked:border-link"
         >
-            <component :is="Icon" class="-ml-1 h-4 w-4" />
-            <span class="ml-1.5 text-sm">{{ label }}</span>
-        </button>
-    </div>
+            <input
+                type="radio"
+                name="appearance"
+                :value="option.value"
+                :checked="selected === option.value"
+                class="size-4 accent-[var(--fa-action)]"
+                @change="updateAppearance(option.value)"
+            />
+            <span>{{ option.label }}</span>
+        </label>
+    </fieldset>
 </template>

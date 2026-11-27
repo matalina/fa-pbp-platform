@@ -2,142 +2,183 @@
 
 @import 'tw-animate-css';
 
+/* Self-hosted fonts: no request to Google or any other font service. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/barlow-condensed/500.css';
+@import '@fontsource/barlow-condensed/600.css';
+@import '@fontsource/barlow-condensed/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+/* Font Awesome's own rules, kept in a layer so Tailwind sizes still win. */
+@import '@fortawesome/fontawesome-svg-core/styles.css' layer(base);
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * 3rd Man by Bumbayo Font Fabrik, CC BY-SA 3.0. Used only for the
+ * wordmark. The licence needs a credit on the Credits page.
+ */
+@font-face {
+    font-family: 'Third Man';
+    src: url('../fonts/3rd-man.otf') format('opentype');
+    font-display: swap;
+}
+
+/*
+ * Ascendancy theme tokens (design canvas, Theme 01).
+ * Theme files own every colour; pages use the tokens, never raw values.
+ */
 @theme inline {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-wordmark: 'Third Man', 'Barlow Condensed', sans-serif;
 
     --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 1px);
+    --radius-sm: calc(var(--radius) - 2px);
 
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
+    /* Theme names from the canvas */
+    --color-brand: var(--fa-brand);
+    --color-action: var(--fa-action);
+    --color-link: var(--fa-link);
+    --color-link-hover: var(--fa-link-hover);
+    --color-ground: var(--fa-bg);
+    --color-surface: var(--fa-surface);
+    --color-line: var(--fa-line);
+    --color-ink: var(--fa-text);
+    --color-subtle: var(--fa-muted);
+    --color-chip: var(--fa-chip);
+    --color-amber-bg: var(--fa-amber-bg);
+    --color-amber-ink: var(--fa-amber-text);
 
-    --color-card: var(--card);
-    --color-card-foreground: var(--card-foreground);
+    /* The starter kit's names, mapped onto the theme */
+    --color-background: var(--fa-bg);
+    --color-foreground: var(--fa-text);
+    --color-card: var(--fa-surface);
+    --color-card-foreground: var(--fa-text);
+    --color-popover: var(--fa-surface);
+    --color-popover-foreground: var(--fa-text);
+    --color-primary: var(--fa-action);
+    --color-primary-foreground: #ffffff;
+    --color-secondary: var(--fa-chip);
+    --color-secondary-foreground: var(--fa-text);
+    --color-muted: var(--fa-chip);
+    --color-muted-foreground: var(--fa-muted);
+    --color-accent: var(--fa-chip);
+    --color-accent-foreground: var(--fa-text);
+    --color-destructive: var(--fa-danger);
+    --color-destructive-foreground: var(--fa-danger);
+    --color-border: var(--fa-line);
+    --color-input: var(--fa-line);
+    --color-ring: var(--fa-link);
 
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
-
-    --color-secondary: var(--secondary);
-    --color-secondary-foreground: var(--secondary-foreground);
-
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-
-    --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-
-    --color-destructive: var(--destructive);
-    --color-destructive-foreground: var(--destructive-foreground);
-
-    --color-border: var(--border);
-    --color-input: var(--input);
-    --color-ring: var(--ring);
-
-    --color-chart-1: var(--chart-1);
-    --color-chart-2: var(--chart-2);
-    --color-chart-3: var(--chart-3);
-    --color-chart-4: var(--chart-4);
-    --color-chart-5: var(--chart-5);
-
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar: var(--fa-surface);
+    --color-sidebar-foreground: var(--fa-text);
+    --color-sidebar-primary: var(--fa-action);
+    --color-sidebar-primary-foreground: #ffffff;
+    --color-sidebar-accent: var(--fa-chip);
+    --color-sidebar-accent-foreground: var(--fa-text);
+    --color-sidebar-border: var(--fa-line);
+    --color-sidebar-ring: var(--fa-link);
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --radius: 4px;
+
+    /* Light */
+    --fa-brand: #e53e09;
+    --fa-action: #c8360a;
+    --fa-bg: #f4f2ee;
+    --fa-surface: #ffffff;
+    --fa-line: #d9d4cc;
+    --fa-text: #1a1b1d;
+    --fa-muted: #5b5e63;
+    --fa-link: #b3300a;
+    --fa-link-hover: #8f2607;
+    --fa-chip: #ece8e2;
+    --fa-amber-bg: #fff0c7;
+    --fa-amber-text: #7a4a00;
+    --fa-danger: #b3261e;
+
+    color-scheme: light;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --fa-bg: #141517;
+    --fa-surface: #1d1f22;
+    --fa-line: #34383d;
+    --fa-text: #eceae6;
+    --fa-muted: #a7aaaf;
+    --fa-link: #ff7a45;
+    --fa-link-hover: #ffaf1a;
+    --fa-chip: #2a2d31;
+    --fa-amber-bg: #3a2a08;
+    --fa-amber-text: #ffc24d;
+    --fa-danger: #ff8a80;
+
+    color-scheme: dark;
 }
 
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border;
+    }
+
+    html {
+        background-color: var(--fa-bg);
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-sans text-foreground;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    h1,
+    h2,
+    h3 {
+        @apply font-display;
+    }
+
+    a {
+        color: var(--fa-link);
+    }
+
+    a:hover {
+        color: var(--fa-link-hover);
+    }
+
+    /* A visible focus ring everywhere, for keyboard users. */
+    :focus-visible {
+        outline: 2px solid var(--fa-link);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    .fa-heading {
+        @apply font-display font-bold tracking-[0.03em] uppercase;
+    }
+
+    .fa-kicker {
+        @apply font-mono text-xs tracking-[0.12em] text-link uppercase;
     }
 }

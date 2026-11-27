@@ -1,124 +1,126 @@
-import type { ComputedRef, Ref } from 'vue';
-import { computed, onMounted, ref } from 'vue';
-import type { Appearance, ResolvedAppearance } from '@/types';
+import { router, usePage } from '@inertiajs/vue3';
+import type { ComputedRef } from 'vue';
+import { computed, ref } from 'vue';
+import type { Appearance, AppearanceProps, ResolvedAppearance } from '@/types';
 
 export type { Appearance, ResolvedAppearance };
 
+export type AppearanceChoice = Appearance | 'default';
+
 export type UseAppearanceReturn = {
-    appearance: Ref<Appearance>;
+    /** The mode in use: light, dark or system. */
+    mode: ComputedRef<Appearance>;
+    /** The member's own choice, or null when the site default applies. */
+    preference: ComputedRef<Appearance | null>;
+    siteDefault: ComputedRef<Appearance>;
+    /** What is on screen right now: light or dark. */
     resolvedAppearance: ComputedRef<ResolvedAppearance>;
-    updateAppearance: (value: Appearance) => void;
+    updateAppearance: (value: AppearanceChoice) => void;
+    toggle: () => void;
 };
 
-export function updateTheme(value: Appearance): void {
-    if (typeof window === 'undefined') {
+const systemPrefersDark = ref(false);
+let listening = false;
+
+function listenToSystem(): void {
+    if (listening || typeof window === 'undefined') {
         return;
     }
 
-    if (value === 'system') {
-        const mediaQueryList = window.matchMedia(
-            '(prefers-color-scheme: dark)',
-        );
-        const systemTheme = mediaQueryList.matches ? 'dark' : 'light';
-
-        document.documentElement.classList.toggle(
-            'dark',
-            systemTheme === 'dark',
-        );
-    } else {
-        document.documentElement.classList.toggle('dark', value === 'dark');
-    }
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    systemPrefersDark.value = query.matches;
+    query.addEventListener('change', (event) => {
+        systemPrefersDark.value = event.matches;
+        applyTheme(currentMode());
+    });
+    listening = true;
 }
 
-const setCookie = (name: string, value: string, days = 365) => {
+let currentMode: () => Appearance = () => 'dark';
+
+export function applyTheme(mode: Appearance): void {
     if (typeof document === 'undefined') {
         return;
     }
 
-    const maxAge = days * 24 * 60 * 60;
-
-    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
-};
-
-const mediaQuery = () => {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    return window.matchMedia('(prefers-color-scheme: dark)');
-};
-
-const getStoredAppearance = () => {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    return localStorage.getItem('appearance') as Appearance | null;
-};
-
-const prefersDark = (): boolean => {
-    if (typeof window === 'undefined') {
-        return false;
-    }
-
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-};
-
-const handleSystemThemeChange = () => {
-    const currentAppearance = getStoredAppearance();
-
-    updateTheme(currentAppearance || 'system');
-};
-
-export function initializeTheme(): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    // Initialize theme from saved preference or default to system...
-    const savedAppearance = getStoredAppearance();
-    updateTheme(savedAppearance || 'system');
-
-    // Set up system theme change listener...
-    mediaQuery()?.addEventListener('change', handleSystemThemeChange);
+    const dark =
+        mode === 'dark' || (mode === 'system' && systemPrefersDark.value);
+    document.documentElement.classList.toggle('dark', dark);
 }
 
-const appearance = ref<Appearance>('system');
+/** Keeps the page in step with the server's view of the mode. */
+export function initializeTheme(): void {
+    listenToSystem();
+    router.on('navigate', (event) => {
+        const props = event.detail.page.props as {
+            appearance?: AppearanceProps;
+        };
+
+        if (props.appearance) {
+            applyTheme(props.appearance.mode);
+        }
+    });
+}
 
 export function useAppearance(): UseAppearanceReturn {
-    onMounted(() => {
-        const savedAppearance = localStorage.getItem(
-            'appearance',
-        ) as Appearance | null;
+    listenToSystem();
+    const page = usePage<{ appearance: AppearanceProps }>();
 
-        if (savedAppearance) {
-            appearance.value = savedAppearance;
+    // Optimistic value while a change is being saved.
+    const pending = ref<AppearanceChoice | null>(null);
+
+    const siteDefault = computed<Appearance>(
+        () => page.props.appearance?.siteDefault ?? 'dark',
+    );
+    const preference = computed<Appearance | null>(() => {
+        if (pending.value !== null) {
+            return pending.value === 'default' ? null : pending.value;
         }
-    });
 
+        return page.props.appearance?.preference ?? null;
+    });
+    const mode = computed<Appearance>(
+        () => preference.value ?? siteDefault.value,
+    );
     const resolvedAppearance = computed<ResolvedAppearance>(() => {
-        if (appearance.value === 'system') {
-            return prefersDark() ? 'dark' : 'light';
+        if (mode.value === 'system') {
+            return systemPrefersDark.value ? 'dark' : 'light';
         }
 
-        return appearance.value;
+        return mode.value;
     });
 
-    function updateAppearance(value: Appearance) {
-        appearance.value = value;
+    currentMode = () => mode.value;
 
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', value);
+    function updateAppearance(value: AppearanceChoice): void {
+        pending.value = value;
+        applyTheme(value === 'default' ? siteDefault.value : value);
 
-        // Store in cookie for SSR...
-        setCookie('appearance', value);
+        router.put(
+            '/appearance',
+            { appearance: value },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onFinish: () => {
+                    pending.value = null;
+                },
+            },
+        );
+    }
 
-        updateTheme(value);
+    function toggle(): void {
+        updateAppearance(
+            resolvedAppearance.value === 'dark' ? 'light' : 'dark',
+        );
     }
 
     return {
-        appearance,
+        mode,
+        preference,
+        siteDefault,
         resolvedAppearance,
         updateAppearance,
+        toggle,
     };
 }

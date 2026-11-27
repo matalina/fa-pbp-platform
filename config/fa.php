@@ -1,0 +1,51 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| The First Age platform settings
+|--------------------------------------------------------------------------
+|
+| Defaults for site-wide settings. Values staff can change at runtime live
+| in the site_settings table (see App\Support\SiteSettings); these are the
+| fallbacks used until a value is saved there.
+|
+*/
+
+return [
+
+    'defaults' => [
+        // Light/dark mode for visitors and members who have not picked one:
+        // 'dark', 'light' or 'system' (follow the device).
+        'appearance' => env('FA_DEFAULT_APPEARANCE', 'dark'),
+
+        // Time zone for visitors and for members who have not set one.
+        'timezone' => env('FA_DEFAULT_TIMEZONE', 'UTC'),
+    ],
+
+    'signup' => [
+        // Members must be at least this old to join.
+        'minimum_age' => 13,
+
+        // Sign-ups that never confirm their email are removed after this many days.
+        'unconfirmed_days' => (int) env('FA_SIGNUP_UNCONFIRMED_DAYS', 30),
+
+        // Confirmed sign-ups still waiting for staff approval are removed after this many days.
+        'unapproved_days' => (int) env('FA_SIGNUP_UNAPPROVED_DAYS', 30),
+
+        // Sign-up attempts allowed per IP address per hour.
+        'per_ip_per_hour' => (int) env('FA_SIGNUP_PER_IP_PER_HOUR', 5),
+    ],
+
+    // The versions of the Rules and Terms that sign-ups agree to. Bump these
+    // when the pages change; each agreement is recorded with its version.
+    'agreements' => [
+        'rules_version' => env('FA_RULES_VERSION', '2026-11-draft'),
+        'terms_version' => env('FA_TERMS_VERSION', '2026-11-draft'),
+    ],
+
+    'accounts' => [
+        // Members can rename their account once per this interval; staff any time.
+        'rename_interval' => '1 month',
+    ],
+
+];

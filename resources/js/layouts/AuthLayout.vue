@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import AuthLayout from '@/layouts/auth/AuthSimpleLayout.vue';
+import AuthSimpleLayout from '@/layouts/auth/AuthSimpleLayout.vue';
+import SiteLayout from '@/layouts/SiteLayout.vue';
 
 const { title = '', description = '' } = defineProps<{
     title?: string;
@@ -8,7 +9,9 @@ const { title = '', description = '' } = defineProps<{
 </script>
 
 <template>
-    <AuthLayout :title="title" :description="description">
-        <slot />
-    </AuthLayout>
+    <SiteLayout>
+        <AuthSimpleLayout :title="title" :description="description">
+            <slot />
+        </AuthSimpleLayout>
+    </SiteLayout>
 </template>

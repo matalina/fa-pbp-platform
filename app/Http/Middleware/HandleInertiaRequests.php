@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Appearance;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -15,6 +16,8 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    public function __construct(private Appearance $appearance) {}
 
     /**
      * Determines the current asset version.
@@ -41,7 +44,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'appearance' => $this->appearance->forPage($request),
         ];
     }
 }
