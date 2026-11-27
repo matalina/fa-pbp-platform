@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $edited_at
  * @property int|null $edited_by
  * @property int $visible
+ * @property bool $is_nsfw
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -52,6 +53,7 @@ class Post extends Model
     protected $attributes = [
         'format' => self::FORMAT_MIXED,
         'include_signature' => true,
+        'is_nsfw' => false,
         'visible' => self::VISIBLE,
     ];
 
@@ -59,6 +61,7 @@ class Post extends Model
     {
         return [
             'include_signature' => 'boolean',
+            'is_nsfw' => 'boolean',
             'edited_at' => 'datetime',
             'visible' => 'integer',
         ];

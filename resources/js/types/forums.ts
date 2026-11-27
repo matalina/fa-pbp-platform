@@ -92,8 +92,17 @@ export type PostCard = {
     source: string | null;
     format: 'mybb' | 'mixed';
     attachments: UploadCard[];
-    isNsfw?: boolean;
-    hidden?: boolean;
+    isNsfw: boolean;
+    canToggleNsfw: boolean;
+    hidden: false;
+};
+
+/** An NSFW post, for a reader who can't see NSFW content: a notice only. */
+export type HiddenPost = {
+    id: number;
+    number: number;
+    url: string;
+    hidden: true;
 };
 
 export type UploadCard = {

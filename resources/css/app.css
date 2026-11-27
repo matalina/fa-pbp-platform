@@ -403,3 +403,14 @@
         max-height: 300px;
     }
 }
+
+@layer components {
+    .fa-nsfw-notice {
+        margin: 0.6em 0;
+        border-radius: 4px;
+        background: var(--fa-amber-bg);
+        padding: 0.7em 1em;
+        font-weight: 600;
+        color: var(--fa-amber-text);
+    }
+}

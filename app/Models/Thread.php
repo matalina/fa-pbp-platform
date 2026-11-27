@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
  * @property int $views
  * @property bool $is_closed
  * @property bool $is_sticky
+ * @property bool $is_nsfw
  * @property int $visible
  * @property Carbon|null $created_at
  */
@@ -46,6 +47,7 @@ class Thread extends Model
         'views' => 0,
         'is_closed' => false,
         'is_sticky' => false,
+        'is_nsfw' => false,
         'visible' => self::VISIBLE,
     ];
 
@@ -55,6 +57,7 @@ class Thread extends Model
             'last_post_at' => 'datetime',
             'is_closed' => 'boolean',
             'is_sticky' => 'boolean',
+            'is_nsfw' => 'boolean',
             'visible' => 'integer',
         ];
     }

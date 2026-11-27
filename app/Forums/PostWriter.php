@@ -31,10 +31,12 @@ class PostWriter
                 'subject' => $subject,
                 'user_id' => $user->id,
                 'character_id' => $as?->id,
+                'is_nsfw' => (bool) ($options['nsfw'] ?? false),
                 'last_post_at' => now(),
             ]);
 
-            $post = $this->addPost($user, $thread, $message, $as, $options);
+            // Ticking the thread marks the whole thread, not its first post.
+            $post = $this->addPost($user, $thread, $message, $as, [...$options, 'nsfw' => false]);
             $thread->forceFill(['first_post_id' => $post->id])->save();
 
             return $thread;
@@ -152,6 +154,7 @@ class PostWriter
             'user_id' => $user->id,
             'character_id' => $as?->id,
             'past_life_id' => $options['past_life_id'] ?? null,
+            'is_nsfw' => (bool) ($options['nsfw'] ?? false),
             'message' => $message,
             'parsed' => $this->formatter->parse($message, Post::FORMAT_MIXED),
             'format' => Post::FORMAT_MIXED,

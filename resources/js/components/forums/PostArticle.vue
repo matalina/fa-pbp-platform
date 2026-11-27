@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import PostEditor from '@/components/editor/PostEditor.vue';
 import IdentitySelect from '@/components/forums/IdentitySelect.vue';
@@ -40,6 +40,14 @@ function saveIdentity(): void {
         preserveScroll: true,
         onSuccess: () => (changing.value = false),
     });
+}
+
+function toggleNsfw(): void {
+    router.patch(
+        `/forums/p/${props.post.id}/nsfw`,
+        { nsfw: !props.post.isNsfw },
+        { preserveScroll: true },
+    );
 }
 
 function cancelEdit(): void {
@@ -138,7 +146,16 @@ const action =
                     class="font-mono text-subtle no-underline hover:text-link"
                     >{{ format(post.createdAt) }}</a
                 >
-                <a :href="post.url" class="no-underline">#{{ post.number }}</a>
+                <span class="flex items-center gap-2">
+                    <span
+                        v-if="post.isNsfw"
+                        class="rounded-xs bg-amber-bg px-1.5 py-px text-[11px] font-bold tracking-[0.08em] text-amber-ink"
+                        >NSFW</span
+                    >
+                    <a :href="post.url" class="no-underline"
+                        >#{{ post.number }}</a
+                    >
+                </span>
             </div>
 
             <form
@@ -287,6 +304,14 @@ const action =
                     @click="changing = true"
                 >
                     Change who posted this
+                </button>
+                <button
+                    v-if="post.canToggleNsfw"
+                    type="button"
+                    :class="action"
+                    @click="toggleNsfw"
+                >
+                    {{ post.isNsfw ? 'Unmark NSFW' : 'Mark NSFW' }}
                 </button>
             </div>
         </div>

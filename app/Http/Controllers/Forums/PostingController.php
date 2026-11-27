@@ -43,6 +43,7 @@ class PostingController extends Controller
             'identities' => $this->identities->options($user),
             'default' => $this->identities->default($user, $model),
             'draft' => Draft::forPage($user, "forum:{$model->id}"),
+            'allowsNsfw' => true,
         ]);
     }
 
@@ -131,13 +132,13 @@ class PostingController extends Controller
     }
 
     /**
-     * Hook for options later pieces add (NSFW flags).
+     * The NSFW tick box: the whole thread when starting one, else this post.
      *
      * @return array<string, mixed>
      */
     protected function extraOptions(Request $request, bool $newThread): array
     {
-        return [];
+        return ['nsfw' => $request->boolean('nsfw')];
     }
 
     protected function afterEdit(Request $request, Post $post): void {}

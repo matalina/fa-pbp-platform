@@ -3,6 +3,7 @@
 use App\Http\Controllers\Forums\EditorController;
 use App\Http\Controllers\Forums\ForumController;
 use App\Http\Controllers\Forums\ForumIndexController;
+use App\Http\Controllers\Forums\NsfwController;
 use App\Http\Controllers\Forums\PostingController;
 use App\Http\Controllers\Forums\ThreadController;
 use App\Http\Controllers\Forums\ThreadListController;
@@ -37,6 +38,8 @@ Route::middleware(NoIndex::class)->prefix('forums')->name('forums.')->group(func
             Route::post('{forum}/threads', [PostingController::class, 'store'])->whereNumber('forum')->name('threads.store');
             Route::post('t/{thread}/reply', [PostingController::class, 'reply'])->whereNumber('thread')->name('threads.reply');
             Route::patch('p/{post}', [PostingController::class, 'update'])->whereNumber('post')->name('posts.update');
+            Route::patch('t/{thread}/nsfw', [NsfwController::class, 'thread'])->whereNumber('thread')->name('threads.nsfw');
+            Route::patch('p/{post}/nsfw', [NsfwController::class, 'post'])->whereNumber('post')->name('posts.nsfw');
             Route::patch('p/{post}/identity', [PostingController::class, 'changeIdentity'])->whereNumber('post')->name('posts.identity');
         });
     });
