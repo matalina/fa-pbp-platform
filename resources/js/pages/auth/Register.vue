@@ -12,18 +12,24 @@ import { store } from '@/routes/register';
 
 defineProps<{
     passwordRules: string;
+    minimumAge: number;
+    latestBirthdate: string;
 }>();
 
 defineOptions({
     layout: {
-        title: 'Create an account',
-        description: 'Enter your details below to create your account',
+        title: 'Join The First Age',
+        description:
+            'Create your account. Staff approve new accounts before they can post.',
     },
 });
+
+const checkbox =
+    'mt-0.5 size-5 flex-none rounded border-line accent-[var(--fa-action)]';
 </script>
 
 <template>
-    <Head title="Register" />
+    <Head title="Join" />
 
     <Form
         v-bind="store.form()"
@@ -33,17 +39,22 @@ defineOptions({
     >
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="name">Name</Label>
+                <Label for="name">Username</Label>
                 <Input
                     id="name"
                     type="text"
                     required
                     v-focus
-                    :tabindex="1"
-                    autocomplete="name"
+                    autocomplete="username"
                     name="name"
-                    placeholder="Full name"
+                    minlength="2"
+                    maxlength="30"
+                    aria-describedby="name-help"
                 />
+                <p id="name-help" class="text-sm text-subtle">
+                    Your account name, shown when you post as yourself rather
+                    than a character. Letters, numbers, spaces and . _ - '
+                </p>
                 <InputError :message="errors.name" />
             </div>
 
@@ -53,7 +64,6 @@ defineOptions({
                     id="email"
                     type="email"
                     required
-                    :tabindex="2"
                     autocomplete="email"
                     name="email"
                     placeholder="email@example.com"
@@ -66,10 +76,8 @@ defineOptions({
                 <PasswordInput
                     id="password"
                     required
-                    :tabindex="3"
                     autocomplete="new-password"
                     name="password"
-                    placeholder="Password"
                     :passwordrules="passwordRules"
                 />
                 <InputError :message="errors.password" />
@@ -80,19 +88,87 @@ defineOptions({
                 <PasswordInput
                     id="password_confirmation"
                     required
-                    :tabindex="4"
                     autocomplete="new-password"
                     name="password_confirmation"
-                    placeholder="Confirm password"
                     :passwordrules="passwordRules"
                 />
                 <InputError :message="errors.password_confirmation" />
             </div>
 
+            <div class="grid gap-2">
+                <Label for="birthdate">Date of birth</Label>
+                <Input
+                    id="birthdate"
+                    type="date"
+                    required
+                    autocomplete="bday"
+                    name="birthdate"
+                    min="1900-01-02"
+                    :max="latestBirthdate"
+                    aria-describedby="birthdate-help"
+                />
+                <p id="birthdate-help" class="text-sm text-subtle">
+                    You must be {{ minimumAge }} or older to join. Only staff
+                    can see your date of birth.
+                </p>
+                <InputError :message="errors.birthdate" />
+            </div>
+
+            <fieldset class="grid gap-3">
+                <legend class="sr-only">Agreements</legend>
+                <div>
+                    <label class="flex items-start gap-3">
+                        <input
+                            type="checkbox"
+                            name="rules"
+                            value="1"
+                            required
+                            :class="checkbox"
+                        />
+                        <span>
+                            I have read the
+                            <a href="/rules" target="_blank" rel="noopener"
+                                >rules</a
+                            >
+                        </span>
+                    </label>
+                    <InputError :message="errors.rules" />
+                </div>
+                <div>
+                    <label class="flex items-start gap-3">
+                        <input
+                            type="checkbox"
+                            name="terms"
+                            value="1"
+                            required
+                            :class="checkbox"
+                        />
+                        <span>
+                            I agree to the
+                            <a href="/terms" target="_blank" rel="noopener"
+                                >Terms of Service</a
+                            >
+                        </span>
+                    </label>
+                    <InputError :message="errors.terms" />
+                </div>
+            </fieldset>
+
+            <!-- Left empty by people; bots fill it in. -->
+            <div class="absolute -left-[9999px]" aria-hidden="true">
+                <label for="homepage">Leave this empty</label>
+                <input
+                    id="homepage"
+                    type="text"
+                    name="homepage"
+                    tabindex="-1"
+                    autocomplete="off"
+                />
+            </div>
+
             <Button
                 type="submit"
-                class="mt-2 w-full"
-                tabindex="5"
+                class="mt-2 min-h-11 w-full"
                 :disabled="processing"
                 data-test="register-user-button"
             >
@@ -101,12 +177,9 @@ defineOptions({
             </Button>
         </div>
 
-        <div class="text-center text-sm text-muted-foreground">
+        <div class="text-center text-sm text-subtle">
             Already have an account?
-            <TextLink
-                :href="login()"
-                class="underline underline-offset-4"
-                :tabindex="6"
+            <TextLink :href="login()" class="underline underline-offset-4"
                 >Log in</TextLink
             >
         </div>

@@ -7,24 +7,28 @@ import { Toaster } from '@/components/ui/sonner';
 import type { User } from '@/types';
 
 const page = usePage<{ auth: { user: User | null } }>();
-const waiting = computed(
-    () =>
-        page.props.auth.user !== null &&
-        page.props.auth.user.approval_status === 'pending',
-);
+const status = computed(() => page.props.auth.user?.approval_status ?? null);
+const note = computed(() => page.props.auth.user?.approval_note ?? null);
 </script>
 
 <template>
     <div class="flex min-h-svh flex-col bg-ground text-ink">
         <SiteHeader />
         <div
-            v-if="waiting"
+            v-if="status === 'pending' || status === 'rejected'"
             role="status"
             class="border-b border-line bg-amber-bg text-amber-ink"
         >
-            <p class="mx-auto max-w-[1240px] px-4 py-3 text-sm sm:px-6">
+            <p
+                v-if="status === 'pending'"
+                class="mx-auto max-w-[1240px] px-4 py-3 text-sm sm:px-6"
+            >
                 Your account is waiting for staff approval. Until then you can
                 read members-only areas and start a character as a draft.
+            </p>
+            <p v-else class="mx-auto max-w-[1240px] px-4 py-3 text-sm sm:px-6">
+                Staff did not approve this account.
+                <template v-if="note">Their note: {{ note }}</template>
             </p>
         </div>
         <main

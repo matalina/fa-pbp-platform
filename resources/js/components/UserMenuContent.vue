@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@/lib/icons';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { LogOut, Settings, UserCheck } from '@/lib/icons';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -15,6 +16,9 @@ import type { User } from '@/types';
 type Props = {
     user: User;
 };
+
+const page = usePage<{ staff: { pendingApprovals: number } | null }>();
+const staff = computed(() => page.props.staff);
 
 const handleLogout = () => {
     router.flushAll();
@@ -31,6 +35,12 @@ defineProps<Props>();
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
+        <DropdownMenuItem v-if="staff" :as-child="true">
+            <Link class="block w-full cursor-pointer" href="/staff/approvals">
+                <UserCheck class="mr-2 h-4 w-4" />
+                Approval queue ({{ staff.pendingApprovals }})
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">
             <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
                 <Settings class="mr-2 h-4 w-4" />

@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\ApprovalStatus;
+use App\Enums\Permission;
+use App\Models\User;
 use App\Support\Appearance;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -36,6 +39,21 @@ class HandleInertiaRequests extends Middleware
      *
      * @return array<string, mixed>
      */
+    /**
+     * @return array{pendingApprovals: int}|null
+     */
+    private function staffProps(?User $user): ?array
+    {
+        if (! $user?->can(Permission::ApproveAccounts->value)) {
+            return null;
+        }
+
+        return [
+            'pendingApprovals' => User::where('approval_status', ApprovalStatus::Pending)
+                ->whereNotNull('email_verified_at')->count(),
+        ];
+    }
+
     public function share(Request $request): array
     {
         return [
@@ -45,6 +63,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'appearance' => $this->appearance->forPage($request),
+            'staff' => fn () => $this->staffProps($request->user()),
         ];
     }
 }

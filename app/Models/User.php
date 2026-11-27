@@ -36,6 +36,14 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $is_admin
  * @property bool $bypass_approval
  * @property ApprovalStatus $approval_status
+ * @property Carbon|null $approved_at
+ * @property int|null $approved_by
+ * @property string|null $approval_note
+ * @property Carbon|null $birthdate
+ * @property string|null $rules_version
+ * @property Carbon|null $rules_accepted_at
+ * @property string|null $terms_version
+ * @property Carbon|null $terms_accepted_at
  * @property string|null $appearance
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -45,7 +53,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'avatar', 'signature'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'name_key'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'name_key', 'birthdate'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -69,6 +77,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'is_admin' => 'boolean',
             'bypass_approval' => 'boolean',
             'approval_status' => ApprovalStatus::class,
+            'approved_at' => 'datetime',
+            'birthdate' => 'date',
+            'rules_accepted_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
         ];
     }
 

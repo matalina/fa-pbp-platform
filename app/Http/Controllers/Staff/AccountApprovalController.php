@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers\Staff;
+
+use App\Enums\ApprovalStatus;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Notifications\AccountApproved;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The staff queue for new accounts. Only sign-ups that have confirmed
+ * their email address are shown; unconfirmed ones are cleaned up later.
+ */
+class AccountApprovalController extends Controller
+{
+    public function index(): Response
+    {
+        $pending = User::query()
+            ->where('approval_status', ApprovalStatus::Pending)
+            ->whereNotNull('email_verified_at')
+            ->oldest()
+            ->get()
+            ->map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'age' => $user->birthdate?->age,
+                'joined' => $user->created_at?->toIso8601String(),
+                'rulesVersion' => $user->rules_version,
+                'termsVersion' => $user->terms_version,
+            ]);
+
+        return Inertia::render('staff/Approvals', ['accounts' => $pending]);
+    }
+
+    public function approve(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->approval_status === ApprovalStatus::Pending, 409);
+
+        $user->forceFill([
+            'approval_status' => ApprovalStatus::Approved,
+            'approved_at' => now(),
+            'approved_by' => $request->user()->id,
+            'approval_note' => null,
+        ])->save();
+
+        // One of the few emails the site sends.
+        $user->notify(new AccountApproved);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Approved {$user->name}."]);
+
+        return back();
+    }
+
+    public function reject(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->approval_status === ApprovalStatus::Pending, 409);
+
+        $validated = $request->validate(['note' => ['nullable', 'string', 'max:2000']]);
+
+        $user->forceFill([
+            'approval_status' => ApprovalStatus::Rejected,
+            'approved_at' => null,
+            'approved_by' => $request->user()->id,
+            'approval_note' => $validated['note'] ?? null,
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'info', 'message' => "Rejected {$user->name}."]);
+
+        return back();
+    }
+}
