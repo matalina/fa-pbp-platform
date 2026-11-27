@@ -22,7 +22,7 @@ return [
         'timezone' => env('FA_DEFAULT_TIMEZONE', 'UTC'),
 
         // The in-game year the story is in. Admins change it in site settings.
-        'game_year' => 2067,
+        'game_year' => 2047,
     ],
 
     'signup' => [

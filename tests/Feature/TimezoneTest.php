@@ -66,7 +66,7 @@ test('pages get the reader\'s time zone, or the site default', function () {
 
 test('times are converted into the member\'s zone on the server too', function () {
     $member = User::factory()->make(['timezone' => 'Europe/Moscow']);
-    $moment = CarbonImmutable::parse('2067-03-14 12:00:00', 'UTC');
+    $moment = CarbonImmutable::parse('2047-03-14 12:00:00', 'UTC');
 
     expect(app(Timezones::class)->localise($moment, $member)->format('H:i T'))->toBe('15:00 MSK')
         ->and(app(Timezones::class)->for(null))->toBe('UTC');

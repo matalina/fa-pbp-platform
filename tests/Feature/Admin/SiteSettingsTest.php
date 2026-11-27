@@ -10,9 +10,9 @@ function adminWithTwoFactor(): User
     return User::factory()->admin()->withTwoFactor()->create();
 }
 
-test('the in-game year defaults to 2067 and is shared with every page', function () {
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('site.gameYear', 2067));
-    $this->get('/credits')->assertInertia(fn (Assert $page) => $page->where('site.gameYear', 2067));
+test('the in-game year defaults to 2047 and is shared with every page', function () {
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('site.gameYear', 2047));
+    $this->get('/credits')->assertInertia(fn (Assert $page) => $page->where('site.gameYear', 2047));
 });
 
 test('a changed year reaches every page', function () {
@@ -24,7 +24,7 @@ test('a changed year reaches every page', function () {
 test('an out-of-range stored year falls back to the default', function () {
     app(SiteSettings::class)->set('game_year', 99999);
 
-    expect(app(SiteSettings::class)->gameYear())->toBe(2067);
+    expect(app(SiteSettings::class)->gameYear())->toBe(2047);
 });
 
 test('admins can see and save site settings', function () {
@@ -34,7 +34,7 @@ test('admins can see and save site settings', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/Settings')
-            ->where('settings.game_year', 2067)
+            ->where('settings.game_year', 2047)
             ->where('settings.appearance', 'dark')
             ->where('settings.timezone', 'UTC'));
 
@@ -63,7 +63,7 @@ test('the year must be a whole number in a sensible range', function (mixed $yea
         'appearance' => 'dark',
         'timezone' => 'UTC',
     ])->assertSessionHasErrors('game_year');
-})->with(['', 'soon', 1899, 3001, 2067.5]);
+})->with(['', 'soon', 1899, 3001, 2047.5]);
 
 test('only admins can open site settings, not staff or members', function () {
     $this->get('/admin/settings')->assertRedirect('/login');

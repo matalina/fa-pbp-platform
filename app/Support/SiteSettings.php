@@ -57,7 +57,7 @@ class SiteSettings
     }
 
     /**
-     * The in-game year (2067 at launch).
+     * The in-game year (2047 at launch).
      */
     public function gameYear(): int
     {
@@ -66,7 +66,7 @@ class SiteSettings
 
         return $year !== false && $year >= self::MIN_GAME_YEAR && $year <= self::MAX_GAME_YEAR
             ? $year
-            : (int) config('fa.defaults.game_year', 2067);
+            : (int) config('fa.defaults.game_year', 2047);
     }
 
     public function defaultTimezone(): string
