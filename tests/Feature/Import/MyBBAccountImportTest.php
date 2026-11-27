@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Accounts\DeleteMember;
 use App\Enums\CharacterStatus;
 use App\Enums\Permission;
 use App\Import\MyBB\AccountImporter;
@@ -289,4 +290,25 @@ test('the report lists counts, folds and what needs a look', function () {
         ->and($report['folds'][0]['groups'])->toBe(['Editor Main', 'Second Group'])
         ->and(implode(' ', $report['unmatched']))->toContain('attached to missing account #99')
         ->and(json_encode($report))->not->toContain('@example.test');
+});
+
+test('re-running the import never brings a deleted member\'s data back', function () {
+    importAccounts();
+    $login = loginOf(2);
+    app(DeleteMember::class)->handle($login);
+
+    importAccounts();
+
+    $login->refresh();
+    expect($login->isDeletedMember())->toBeTrue()
+        ->and($login->name)->toBe('Deleted member')
+        ->and($login->email)->toBeNull()
+        ->and($login->legacy_password)->toBeNull()
+        ->and($login->is_admin)->toBeFalse()
+        ->and(Character::find(5)->owner->is($login))->toBeTrue()
+        ->and(Character::find(5)->legacy_password)->toBeNull()
+        ->and(Group::staff()->members()->count())->toBe(0);
+
+    $this->post(route('login.store'), ['login' => 'Attached One', 'password' => 'secret5']);
+    $this->assertGuest();
 });

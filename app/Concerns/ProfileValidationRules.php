@@ -2,6 +2,7 @@
 
 namespace App\Concerns;
 
+use App\Actions\Accounts\DeleteMember;
 use App\Models\User;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -38,6 +39,12 @@ trait ProfileValidationRules
             'max:30',
             "regex:/^[\pL\pN][\pL\pN .'_-]*$/u",
             function (string $attribute, mixed $value, Closure $fail) use ($userId) {
+                if (User::keyFor((string) $value) === User::keyFor(DeleteMember::DISPLAY_NAME)) {
+                    $fail('That account name is reserved.');
+
+                    return;
+                }
+
                 $taken = User::query()
                     ->where('name_key', User::keyFor((string) $value))
                     ->when($userId, fn ($query) => $query->whereKeyNot($userId))

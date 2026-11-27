@@ -115,6 +115,13 @@ class AccountImporter
             $user = User::where('mybb_uid', $planned->key)->first() ?? new User;
             $created = ! $user->exists;
 
+            if ($user->isDeletedMember()) {
+                $logins[$planned->key] = $user;
+                $report->count('logins_deleted_members');
+
+                continue;
+            }
+
             $wp = $wordpressFor[$planned->key] ?? null;
 
             if ($created || $user->name_changed_at === null) {
@@ -274,7 +281,8 @@ class AccountImporter
                 'signature' => $row['signature'] ?: null,
                 'mybb_as_uid' => (int) $row['as_uid'],
                 'approved_at' => $character->approved_at ?? $regdate,
-                ...$this->legacyFields($row),
+                // A deleted member's characters never get an old password back.
+                ...($owner?->isDeletedMember() ? [] : $this->legacyFields($row)),
             ]);
 
             if ($created) {
@@ -343,7 +351,9 @@ class AccountImporter
 
         foreach ($members as $slug => $uids) {
             $group = Group::where('slug', $slug)->firstOrFail();
-            $users = collect($uids)->map(fn (int $uid) => $loginsByUid[$uid] ?? null)->filter()->unique('id');
+            $users = collect($uids)->map(fn (int $uid) => $loginsByUid[$uid] ?? null)
+                ->filter(fn (?User $user) => $user !== null && ! $user->isDeletedMember())
+                ->unique('id');
             $group->members()->syncWithoutDetaching($users->pluck('id'));
             $report->groupMembers[$group->name] = $users->map(fn (User $user) => $user->name)->sort()->values()->all();
         }

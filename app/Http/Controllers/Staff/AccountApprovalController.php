@@ -22,6 +22,7 @@ class AccountApprovalController extends Controller
         $pending = User::query()
             ->where('approval_status', ApprovalStatus::Pending)
             ->whereNotNull('email_verified_at')
+            ->whereNull('deleted_member_at')
             ->oldest()
             ->get()
             ->map(fn (User $user) => [

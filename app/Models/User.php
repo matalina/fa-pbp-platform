@@ -44,6 +44,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $approved_at
  * @property int|null $approved_by
  * @property string|null $approval_note
+ * @property Carbon|null $deleted_member_at
  * @property Carbon|null $birthdate
  * @property string|null $rules_version
  * @property Carbon|null $rules_accepted_at
@@ -84,6 +85,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'bypass_approval' => 'boolean',
             'approval_status' => ApprovalStatus::class,
             'approved_at' => 'datetime',
+            'deleted_member_at' => 'datetime',
             'birthdate' => 'date',
             'rules_accepted_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
@@ -94,7 +96,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         static::saving(function (User $user) {
             $user->name = trim((string) preg_replace('/\s+/u', ' ', $user->name));
-            $user->name_key = self::keyFor($user->name);
+            // Deleted members all share one display name and hold no name.
+            $user->name_key = $user->deleted_member_at === null ? self::keyFor($user->name) : null;
         });
     }
 
@@ -140,7 +143,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public function isApproved(): bool
     {
-        return $this->approval_status === ApprovalStatus::Approved;
+        return $this->approval_status === ApprovalStatus::Approved && ! $this->isDeletedMember();
+    }
+
+    /**
+     * A member who left: the login stays for their characters and posts, with
+     * no personal data, and can never sign in.
+     */
+    public function isDeletedMember(): bool
+    {
+        return $this->deleted_member_at !== null;
     }
 
     public function inGroup(string $slug): bool

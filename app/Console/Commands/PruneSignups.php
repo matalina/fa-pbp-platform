@@ -26,6 +26,7 @@ class PruneSignups extends Command
         $stale = User::query()
             ->where('approval_status', '!=', ApprovalStatus::Approved)
             ->where('is_admin', false)
+            ->whereNull('deleted_member_at')
             ->where(fn (Builder $query) => $query
                 ->where(fn (Builder $q) => $q->whereNull('email_verified_at')->where('created_at', '<', $unconfirmedBefore))
                 ->orWhere(fn (Builder $q) => $q->whereNotNull('email_verified_at')->where('created_at', '<', $unapprovedBefore)))

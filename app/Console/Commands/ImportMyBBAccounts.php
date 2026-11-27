@@ -48,6 +48,7 @@ class ImportMyBBAccounts extends Command
             'logins_created' => 'Logins created',
             'logins_updated' => 'Logins updated',
             'logins_removed' => 'Leftover logins removed',
+            'logins_deleted_members' => 'Deleted members left untouched',
             'characters_created' => 'Characters created',
             'characters_updated' => 'Characters updated',
             'shared_characters' => 'Shared NPC characters',

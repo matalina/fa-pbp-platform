@@ -66,7 +66,7 @@ class LegacyPasswords
     {
         $character = Character::where('name_key', Character::keyFor($name))->whereNotNull('user_id')->first();
 
-        if (! $character || $character->owner?->password !== null) {
+        if (! $character || $character->owner === null || $character->owner->password !== null || $character->owner->isDeletedMember()) {
             return null;
         }
 

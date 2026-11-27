@@ -45,6 +45,10 @@ class AuthenticateLogin
 
         $user = self::findLogin($identifier);
 
+        if ($user?->isDeletedMember()) {
+            return null;
+        }
+
         if ($user && $user->password !== null) {
             return Hash::check($password, $user->password) ? $user : null;
         }
@@ -73,7 +77,8 @@ class AuthenticateLogin
     {
         $identifier = trim($identifier);
 
-        return User::where('email', mb_strtolower($identifier))->first()
-            ?? User::findByName($identifier);
+        $user = User::where('email', mb_strtolower($identifier))->first() ?? User::findByName($identifier);
+
+        return $user?->isDeletedMember() ? null : $user;
     }
 }
