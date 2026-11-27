@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { LogOut, Settings, SlidersIcon, UserCheck } from '@/lib/icons';
+import {
+    LogOut,
+    Settings,
+    SlidersIcon,
+    UserCheck,
+    UserIcon,
+    UserPen,
+} from '@/lib/icons';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -52,6 +59,24 @@ defineProps<Props>();
             >
                 <UserCheck class="mr-2 h-4 w-4" />
                 Approval queue ({{ staff.pendingApprovals }})
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                :href="`/members/${user.id}`"
+            >
+                <UserIcon class="mr-2 h-4 w-4" />
+                Your profile
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/characters/mine"
+            >
+                <UserPen class="mr-2 h-4 w-4" />
+                Your characters
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">

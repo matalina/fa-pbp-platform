@@ -91,7 +91,14 @@ const action =
             >
                 {{ post.author.initials }}
             </div>
+            <a
+                v-if="post.author.url"
+                :href="post.author.url"
+                class="font-display text-[22px] font-bold tracking-[0.02em] break-words text-ink uppercase no-underline hover:text-link"
+                >{{ post.author.name }}</a
+            >
             <span
+                v-else
                 class="font-display text-[22px] font-bold tracking-[0.02em] break-words uppercase"
                 >{{ post.author.name }}</span
             >
@@ -128,7 +135,13 @@ const action =
                     {{ post.author.initials }}
                 </div>
                 <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span class="truncate text-[15px] font-semibold">{{
+                    <a
+                        v-if="post.author.url"
+                        :href="post.author.url"
+                        class="truncate text-[15px] font-semibold text-ink no-underline"
+                        >{{ post.author.name }}</a
+                    >
+                    <span v-else class="truncate text-[15px] font-semibold">{{
                         post.author.name
                     }}</span>
                     <span class="text-xs text-subtle"

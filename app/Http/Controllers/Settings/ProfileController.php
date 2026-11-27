@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Settings;
 
 use App\Actions\Accounts\DeleteMember;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CharacterProfileRequest;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Rules\LibraryAvatar;
 use App\Support\SiteSettings;
 use App\Support\Timezones;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -28,6 +30,11 @@ class ProfileController extends Controller
             'nextRenameAt' => $request->user()->nextRenameAt()?->toIso8601String(),
             'timezones' => Timezones::grouped(),
             'siteTimezone' => $settings->defaultTimezone(),
+            'look' => [
+                'avatar' => $request->user()->avatar,
+                'signature' => $request->user()->signature ?? '',
+                'signatureMax' => CharacterProfileRequest::SIGNATURE_MAX,
+            ],
         ]);
     }
 
@@ -52,6 +59,28 @@ class ProfileController extends Controller
         $user->save();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+
+        return to_route('profile.edit');
+    }
+
+    /**
+     * The account's own avatar and signature, shown when posting as the
+     * account. Avatars come from the shared uploads library.
+     */
+    public function updateLook(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'avatar' => ['nullable', 'string', 'max:255', new LibraryAvatar($user, $user->avatar)],
+            'signature' => ['nullable', 'string', 'max:'.CharacterProfileRequest::SIGNATURE_MAX],
+        ]);
+
+        $user->forceFill([
+            'avatar' => $data['avatar'] ?? null,
+            'signature' => trim((string) ($data['signature'] ?? '')) ?: null,
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Avatar and signature saved.']);
 
         return to_route('profile.edit');
     }

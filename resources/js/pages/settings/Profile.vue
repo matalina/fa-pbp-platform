@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Form, usePage } from '@inertiajs/vue3';
+import { Form, useForm, usePage } from '@inertiajs/vue3';
+import AvatarPicker from '@/components/characters/AvatarPicker.vue';
+import PostEditor from '@/components/editor/PostEditor.vue';
 import PageHead from '@/components/PageHead.vue';
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -25,6 +27,23 @@ const nextRenameAt = computed(() =>
 );
 const now = format(new Date(), { timeStyle: 'short' });
 const zones = computed(() => page.props.timezones as Record<string, string[]>);
+
+type Look = { avatar: string | null; signature: string; signatureMax: number };
+const look = page.props.look as Look;
+const lookForm = useForm({ avatar: look.avatar, signature: look.signature });
+const initials = computed(
+    () =>
+        (user.value?.name ?? '?')
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w: string) => w.charAt(0).toUpperCase())
+            .join('') || '?',
+);
+const canUpload = computed(() => user.value?.approval_status === 'approved');
+
+function saveLook(): void {
+    lookForm.put('/settings/profile/look', { preserveScroll: true });
+}
 </script>
 
 <template>
@@ -124,6 +143,39 @@ const zones = computed(() => page.props.timezones as Record<string, string[]>);
                 >
             </div>
         </Form>
+    </div>
+
+    <div class="flex flex-col space-y-6">
+        <Heading
+            variant="small"
+            title="Avatar and signature"
+            description="Shown on your account page and on posts you make as your account, not as a character"
+        />
+        <form class="space-y-6" @submit.prevent="saveLook">
+            <AvatarPicker
+                id="account-avatar"
+                v-model="lookForm.avatar"
+                :initials="initials"
+                :can-upload="canUpload"
+                :error="lookForm.errors.avatar"
+            />
+            <PostEditor
+                id="account-signature"
+                v-model="lookForm.signature"
+                label="Signature"
+                flavour="mybb"
+                :rows="4"
+                :poster="{ name: user.name, colours: null }"
+                :error="lookForm.errors.signature"
+            />
+            <p class="-mt-4 text-sm text-muted-foreground">
+                Up to {{ look.signatureMax.toLocaleString() }} characters.
+                <a :href="`/members/${user.id}`">See your account page</a>.
+            </p>
+            <Button :disabled="lookForm.processing"
+                >Save avatar and signature</Button
+            >
+        </form>
     </div>
 
     <DeleteUser />

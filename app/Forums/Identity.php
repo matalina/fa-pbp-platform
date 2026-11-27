@@ -32,7 +32,7 @@ class Identity
     }
 
     /**
-     * @return array{kind: string, name: string, initials: string, avatar: string|null, subtitle: string, characterId: int|null}
+     * @return array{kind: string, name: string, initials: string, avatar: string|null, subtitle: string, characterId: int|null, url: string|null}
      */
     public static function card(?User $user, ?Character $character, ?string $fallback = null): array
     {
@@ -53,6 +53,10 @@ class Identity
             'avatar' => self::avatarUrl($character !== null ? $character->avatar : ($user?->isDeletedMember() ? null : $user?->avatar)),
             'subtitle' => $subtitle,
             'characterId' => $character?->id,
+            // The character's page, or the account's (not for guests or deleted members).
+            'url' => $character !== null
+                ? $character->url()
+                : ($user !== null && ! $user->isDeletedMember() ? $user->profileUrl() : null),
         ];
     }
 

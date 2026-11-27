@@ -10,6 +10,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('settings/profile/look', [ProfileController::class, 'updateLook'])->middleware('throttle:30,1')->name('profile.look');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

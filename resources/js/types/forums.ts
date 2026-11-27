@@ -73,6 +73,7 @@ export type AuthorCard = {
     avatar: string | null;
     subtitle: string;
     characterId: number | null;
+    url: string | null;
 };
 
 export type PostCard = {
