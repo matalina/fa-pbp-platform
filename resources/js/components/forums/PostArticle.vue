@@ -202,6 +202,38 @@ const action =
                 Edited {{ format(post.editedAt) }}
             </p>
 
+            <section
+                v-if="post.attachments.length && !editing"
+                aria-label="Attached files"
+                class="flex flex-col gap-2 rounded border border-line p-3"
+            >
+                <h3 class="m-0 font-sans text-[13px] font-semibold text-subtle">
+                    Attached files
+                </h3>
+                <div class="flex flex-wrap gap-3">
+                    <template v-for="file in post.attachments" :key="file.id">
+                        <a v-if="file.isImage" :href="file.url" class="block">
+                            <img
+                                :src="file.url"
+                                :alt="file.name"
+                                class="max-h-40 max-w-full rounded"
+                                loading="lazy"
+                            />
+                        </a>
+                        <a
+                            v-else
+                            :href="file.pageUrl"
+                            class="text-sm font-semibold"
+                            >{{ file.name }}
+                            <span class="font-normal text-subtle"
+                                >({{ file.size }})</span
+                            ></a
+                        >
+                    </template>
+                </div>
+            </section>
+
+            <!-- eslint-disable-next-line vue/no-v-html -- rendered and cleaned on the server -->
             <div
                 v-if="post.signatureHtml"
                 class="fa-post fa-signature border-t border-line pt-3 text-[13px] text-subtle"

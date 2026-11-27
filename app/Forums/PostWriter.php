@@ -2,11 +2,13 @@
 
 namespace App\Forums;
 
+use App\Formatting\AttachmentRenderer;
 use App\Formatting\PostFormatter;
 use App\Models\Character;
 use App\Models\Forum;
 use App\Models\Post;
 use App\Models\Thread;
+use App\Models\Upload;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -56,6 +58,8 @@ class PostWriter
                 'edited_at' => now(),
                 'edited_by' => $editor->id,
             ])->save();
+
+            $this->attachUploads($post);
 
             if ($subject !== null && $post->thread->first_post_id === $post->id) {
                 $post->thread->forceFill(['subject' => $subject])->save();
@@ -122,6 +126,18 @@ class PostWriter
     }
 
     /**
+     * Files a post places with [attachment=N] are recorded as its attachments.
+     */
+    private function attachUploads(Post $post): void
+    {
+        $ids = Upload::query()->whereIn('id', AttachmentRenderer::referencedIds($post->message))->pluck('id');
+
+        DB::table('post_uploads')->insertOrIgnore(
+            $ids->map(fn ($id) => ['post_id' => $post->id, 'upload_id' => $id])->all(),
+        );
+    }
+
+    /**
      * @param  array{nsfw?: bool, past_life_id?: int|null}  $options
      */
     private function addPost(User $user, Thread $thread, string $message, ?Character $as, array $options): Post
@@ -155,6 +171,8 @@ class PostWriter
             'last_post_id' => $post->id,
             'last_post_at' => $post->created_at,
         ]);
+
+        $this->attachUploads($post);
 
         // Writing a post means you've read the thread up to it.
         app(ReadTracker::class)->markThreadRead($user, $thread, $post->created_at);

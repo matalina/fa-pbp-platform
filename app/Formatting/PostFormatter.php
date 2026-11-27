@@ -76,6 +76,7 @@ class PostFormatter
     public function finish(array $raw, array $posters, array $names = []): array
     {
         $ids = array_filter($posters);
+        $this->attachments->prime($raw);
 
         foreach ($raw as $html) {
             if (preg_match_all('/data-fa-char="(\d+)"/', $html, $matches)) {

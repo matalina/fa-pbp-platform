@@ -91,6 +91,19 @@ export type PostCard = {
     identity: string;
     source: string | null;
     format: 'mybb' | 'mixed';
+    attachments: UploadCard[];
     isNsfw?: boolean;
     hidden?: boolean;
+};
+
+export type UploadCard = {
+    id: number;
+    name: string;
+    url: string;
+    pageUrl: string;
+    isImage: boolean;
+    width: number | null;
+    height: number | null;
+    size: string;
+    bbcode: string;
 };

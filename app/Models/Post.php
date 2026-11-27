@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -106,6 +107,16 @@ class Post extends Model
     public function character(): BelongsTo
     {
         return $this->belongsTo(Character::class);
+    }
+
+    /**
+     * Files attached to the post, from the shared uploads library.
+     *
+     * @return BelongsToMany<Upload, $this>
+     */
+    public function uploads(): BelongsToMany
+    {
+        return $this->belongsToMany(Upload::class, 'post_uploads')->orderBy('uploads.id');
     }
 
     /**

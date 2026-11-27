@@ -18,9 +18,11 @@ import {
     Strikethrough,
     Terminal,
     Underline,
+    Upload,
 } from '@/lib/icons';
 import type { Colours } from '@/lib/preview';
 import { finishPreview, loadFormatter } from '@/lib/preview';
+import type { UploadCard } from '@/types/forums';
 
 /**
  * The writing box for posts: a plain-text editor for BBCode and Markdown,
@@ -101,6 +103,39 @@ function link(): void {
 
 function list(): void {
     wrap('[list]\n[*]', '\n[/list]', 'item');
+}
+
+/* Uploads ---------------------------------------------------------- */
+
+const fileInput = ref<HTMLInputElement | null>(null);
+const uploading = ref(false);
+const uploadError = ref('');
+
+async function upload(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    uploadError.value = '';
+
+    for (const file of files) {
+        uploading.value = true;
+        const data = new FormData();
+        data.append('file', file);
+
+        try {
+            const card = await requestJson<UploadCard>(
+                'POST',
+                '/uploads',
+                data,
+            );
+            insert(`${card.bbcode}\n`);
+        } catch (e) {
+            uploadError.value =
+                e instanceof Error ? e.message : 'The upload failed.';
+        } finally {
+            uploading.value = false;
+        }
+    }
 }
 
 function insertImage(code: string): void {
@@ -322,6 +357,24 @@ const toolButton =
                 <ImageIcon class="size-[15px]" />
                 <span>Image size</span>
             </button>
+            <button
+                type="button"
+                :class="toolButton"
+                :disabled="uploading"
+                @click="fileInput?.click()"
+            >
+                <Upload class="size-[15px]" />
+                <span>{{ uploading ? 'Uploading…' : 'Upload' }}</span>
+            </button>
+            <input
+                ref="fileInput"
+                type="file"
+                multiple
+                class="sr-only"
+                tabindex="-1"
+                aria-hidden="true"
+                @change="upload"
+            />
             <slot name="tools" :insert="insert" />
             <ImageSizeDialog
                 v-if="imageOpen"
@@ -340,6 +393,13 @@ const toolButton =
             :aria-invalid="error ? 'true' : undefined"
         />
         <p v-if="error" class="mt-1 text-sm text-destructive">{{ error }}</p>
+        <p
+            v-if="uploadError"
+            class="mt-1 text-sm text-destructive"
+            role="alert"
+        >
+            {{ uploadError }}
+        </p>
 
         <div class="mt-2 flex justify-end">
             <button

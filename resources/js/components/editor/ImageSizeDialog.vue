@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { requestJson } from '@/lib/http';
+import type { UploadCard } from '@/types/forums';
 
 /**
  * The image-size tool (tools.thefirstage.org's ratio tool, in a popup):
@@ -16,6 +18,22 @@ const width = ref<number | null>(null);
 const height = ref<number | null>(null);
 const error = ref('');
 let token = 0;
+
+// Or pick one of your own uploads.
+const mine = ref<UploadCard[]>([]);
+
+onMounted(async () => {
+    try {
+        const uploads = await requestJson<UploadCard[]>('GET', '/uploads/mine');
+        mine.value = uploads.filter((u) => u.isImage).slice(0, 12);
+    } catch {
+        mine.value = [];
+    }
+});
+
+function pick(upload: UploadCard): void {
+    url.value = new URL(upload.url, window.location.origin).href;
+}
 
 watch(
     url,
@@ -108,6 +126,26 @@ const input =
             placeholder="https://…"
             :class="input"
         />
+        <div v-if="mine.length" class="flex flex-col gap-1.5">
+            <span class="text-xs text-subtle">Or pick one of your uploads</span>
+            <div class="grid grid-cols-6 gap-1">
+                <button
+                    v-for="upload in mine"
+                    :key="upload.id"
+                    type="button"
+                    class="aspect-square overflow-hidden rounded border border-line bg-ground p-0"
+                    :aria-label="`Use ${upload.name}`"
+                    @click="pick(upload)"
+                >
+                    <img
+                        :src="upload.url"
+                        alt=""
+                        class="size-full object-cover"
+                        loading="lazy"
+                    />
+                </button>
+            </div>
+        </div>
         <span class="text-[13px] text-subtle" aria-live="polite">
             <template v-if="natural"
                 >Original: {{ natural.width }} ×

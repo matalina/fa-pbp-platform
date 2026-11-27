@@ -2,9 +2,11 @@
 
 namespace App\Forums;
 
+use App\Formatting\AttachmentRenderer;
 use App\Formatting\PostFormatter;
 use App\Models\Post;
 use App\Models\Thread;
+use App\Models\Upload;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 
@@ -25,7 +27,7 @@ class PostCards
     public function cards(Request $request, Thread $thread, Collection $posts, int $firstNumber): array
     {
         $user = $request->user();
-        $posts->loadMissing(['user', 'character.owner']);
+        $posts->loadMissing(['user', 'character.owner', 'uploads']);
         $html = $this->formatter->renderPosts($posts);
         $staff = $this->access->moderates($user);
 
@@ -55,6 +57,11 @@ class PostCards
                 'identity' => PostingIdentity::valueFor($post->character_id),
                 'source' => $post->message,
                 'format' => $post->format,
+                // Attached files not already placed in the text with [attachment=N].
+                'attachments' => $post->uploads
+                    ->reject(fn (Upload $upload) => in_array($upload->id, AttachmentRenderer::referencedIds($post->message), true))
+                    ->map(fn (Upload $upload) => $upload->toCard())
+                    ->values()->all(),
             ];
         })->all();
     }
