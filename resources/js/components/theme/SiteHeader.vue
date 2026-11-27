@@ -113,7 +113,16 @@ const iconButton =
                             class="flex min-h-11 flex-none items-center gap-2 rounded px-2 text-ink hover:bg-chip"
                             data-test="account-menu"
                         >
+                            <img
+                                v-if="user.avatar"
+                                :src="String(user.avatar)"
+                                alt=""
+                                width="24"
+                                height="36"
+                                class="aspect-[2/3] h-9 w-auto rounded bg-chip object-contain"
+                            />
                             <span
+                                v-else
                                 class="flex size-8 items-center justify-center rounded bg-chip font-display text-sm font-bold"
                                 aria-hidden="true"
                                 >{{ initial }}</span
