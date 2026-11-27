@@ -1,0 +1,11 @@
+{
+    "name": "The First Age",
+    "short_name": "The First Age",
+    "icons": [
+        { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    ],
+    "theme_color": "#E53E09",
+    "background_color": "#141517",
+    "display": "browser"
+}
