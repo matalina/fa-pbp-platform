@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Controllers\Forums;
+
+use App\Forums\ForumAccess;
+use App\Forums\ForumPresenter;
+use App\Forums\ForumRows;
+use App\Http\Controllers\Controller;
+use App\Models\Forum;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * One forum (or category): its sub-forums and threads.
+ */
+class ForumController extends Controller
+{
+    public function show(Request $request, ForumAccess $access, ForumPresenter $presenter, ForumRows $rows, int $forum, ?string $slug = null): Response|RedirectResponse
+    {
+        $user = $request->user();
+        $model = $access->find($forum) ?? Forum::find($forum);
+
+        abort_if($model === null || ! $access->canView($user, $model), 404);
+
+        if ($slug !== $model->slug) {
+            return redirect($model->url().($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301);
+        }
+
+        $subforums = $access->visibleChildren($user, $model)
+            ->map(fn (Forum $child) => $presenter->row($user, $child))
+            ->all();
+
+        return Inertia::render('forums/Forum', [
+            'forum' => [
+                'id' => $model->id,
+                'name' => $model->name,
+                'url' => $model->url(),
+                'description' => $model->description,
+                'kind' => $model->kind->value,
+                'isCategory' => $model->isCategory(),
+                'isOpen' => $model->is_open,
+                'canPost' => $access->canPost($user, $model),
+            ],
+            'breadcrumb' => $presenter->breadcrumb($model),
+            'subforums' => $rows->finish($user, $subforums),
+        ]);
+    }
+}

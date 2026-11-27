@@ -29,7 +29,40 @@ export function useDates() {
     const formatDate = (value: string | Date | null | undefined): string =>
         format(value, { dateStyle: 'medium' });
 
-    return { timezone, format, formatDate };
+    /**
+     * "just now", "5 minutes ago", "3 hours ago", "yesterday", then a date.
+     */
+    function relative(value: string | Date | null | undefined): string {
+        if (!value) {
+            return '';
+        }
+
+        const seconds = (Date.now() - new Date(value).getTime()) / 1000;
+
+        if (seconds < 60) {
+            return 'just now';
+        }
+
+        if (seconds < 3600) {
+            const minutes = Math.floor(seconds / 60);
+
+            return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+        }
+
+        if (seconds < 86400) {
+            const hours = Math.floor(seconds / 3600);
+
+            return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+        }
+
+        if (seconds < 172800) {
+            return 'yesterday';
+        }
+
+        return formatDate(value);
+    }
+
+    return { timezone, format, formatDate, relative };
 }
 
 /** The browser's own time zone, used to pre-fill sign-up. */
