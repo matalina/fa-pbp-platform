@@ -18,7 +18,7 @@ const count = (n: number): string => n.toLocaleString('en-GB');
         <span
             role="img"
             :aria-label="thread.unread ? 'Unread posts' : 'No unread posts'"
-            class="size-8 flex-none"
+            :class="['size-8 flex-none', thread.unread ? '' : 'opacity-40']"
         >
             <AscendancyMark
                 :state="thread.unread ? 'colour' : 'grey'"
