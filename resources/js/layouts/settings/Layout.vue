@@ -51,7 +51,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         ]"
                         as-child
                     >
-                        <Link :href="item.href">
+                        <Link :href="item.href" class="text-ink hover:text-ink">
                             <component :is="item.icon" class="h-4 w-4" />
                             {{ item.title }}
                         </Link>

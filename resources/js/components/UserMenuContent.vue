@@ -36,13 +36,20 @@ defineProps<Props>();
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
         <DropdownMenuItem v-if="staff" :as-child="true">
-            <Link class="block w-full cursor-pointer" href="/staff/approvals">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/staff/approvals"
+            >
                 <UserCheck class="mr-2 h-4 w-4" />
                 Approval queue ({{ staff.pendingApprovals }})
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">
-            <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                :href="edit()"
+                prefetch
+            >
                 <Settings class="mr-2 h-4 w-4" />
                 Settings
             </Link>
@@ -51,7 +58,7 @@ defineProps<Props>();
     <DropdownMenuSeparator />
     <DropdownMenuItem :as-child="true">
         <Link
-            class="block w-full cursor-pointer"
+            class="block w-full cursor-pointer text-ink hover:text-ink"
             :href="logout()"
             @click="handleLogout"
             as="button"

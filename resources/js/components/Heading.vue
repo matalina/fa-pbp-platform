@@ -15,8 +15,8 @@ withDefaults(defineProps<Props>(), {
         <h2
             :class="
                 variant === 'small'
-                    ? 'mb-0.5 text-base font-medium'
-                    : 'text-xl font-semibold tracking-tight'
+                    ? 'mb-0.5 font-display text-xl font-semibold tracking-[0.03em] uppercase'
+                    : 'font-display text-[32px] leading-none font-bold tracking-[0.03em] uppercase'
             "
         >
             {{ title }}
