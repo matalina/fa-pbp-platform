@@ -386,7 +386,8 @@
     }
 
     .fa-video-label::before {
-        content: '▶ ';
+        /* Text presentation, not the emoji. */
+        content: '\25B6\FE0E  ';
     }
 
     .fa-video-note {

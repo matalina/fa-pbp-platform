@@ -27,7 +27,7 @@ Route::middleware(NoIndex::class)->prefix('forums')->name('forums.')->group(func
         Route::post('read', [ThreadListController::class, 'markAllRead'])->name('read');
         Route::post('{forum}/read', [ThreadListController::class, 'markForumRead'])->whereNumber('forum')->name('forum.read');
         Route::get('characters/colours', [EditorController::class, 'characters'])->middleware('throttle:120,1')->name('characters.colours');
-        Route::post('preview', [EditorController::class, 'preview'])->middleware('throttle:60,1')->name('preview');
+        Route::post('preview', [EditorController::class, 'preview'])->middleware('throttle:120,1')->name('preview');
         Route::get('drafts', [EditorController::class, 'drafts'])->name('drafts');
         Route::put('drafts', [EditorController::class, 'saveDraft'])->middleware('throttle:60,1')->name('drafts.save');
         Route::delete('drafts/{draft}', [EditorController::class, 'deleteDraft'])->whereNumber('draft')->name('drafts.delete');

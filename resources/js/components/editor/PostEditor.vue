@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    watch,
+} from 'vue';
 import ImageSizeDialog from '@/components/editor/ImageSizeDialog.vue';
 import { useDates } from '@/composables/useDates';
 import { requestJson } from '@/lib/http';
@@ -21,7 +28,7 @@ import {
     Upload,
 } from '@/lib/icons';
 import type { Colours } from '@/lib/preview';
-import { finishPreview, loadFormatter } from '@/lib/preview';
+import { finishPreview, previewInto } from '@/lib/preview';
 import type { UploadCard } from '@/types/forums';
 
 /**
@@ -210,8 +217,12 @@ async function renderPreview(): Promise<void> {
     }
 
     try {
-        const formatter = await loadFormatter(props.flavour);
-        formatter.preview(model.value, previewEl.value);
+        await previewInto(
+            previewEl.value,
+            model.value,
+            props.flavour,
+            props.poster?.colours?.id ?? null,
+        );
         await finishPreview(
             previewEl.value,
             props.poster ?? { name: '', colours: null },
@@ -225,7 +236,7 @@ async function renderPreview(): Promise<void> {
 
 watch([model, showPreview, () => props.poster], () => {
     window.clearTimeout(previewTimer);
-    previewTimer = window.setTimeout(() => void renderPreview(), 250);
+    previewTimer = window.setTimeout(() => void renderPreview(), 600);
 });
 
 watch(showPreview, async (open) => {
@@ -243,7 +254,10 @@ const saving = ref(false);
 const saveError = ref(false);
 const now = ref(Date.now());
 let draftTimer: number | undefined;
-const clock = window.setInterval(() => (now.value = Date.now()), 15000);
+let clock: number | undefined;
+onMounted(() => {
+    clock = window.setInterval(() => (now.value = Date.now()), 15000);
+});
 
 async function saveDraft(): Promise<void> {
     if (!props.draftKey) {

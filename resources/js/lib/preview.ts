@@ -44,6 +44,52 @@ export function loadFormatter(flavour: Flavour): Promise<Formatter> {
     ));
 }
 
+/**
+ * Renders a preview into an element. Browsers that still have XSLT run
+ * s9e/TextFormatter's JavaScript port right here; the others (current
+ * Chrome, Firefox and Safari have removed XSLT) ask the server, which
+ * renders exactly what the post will show.
+ */
+let previewRequest = 0;
+
+export async function previewInto(
+    target: HTMLElement,
+    text: string,
+    flavour: Flavour,
+    characterId: number | null,
+): Promise<void> {
+    if (typeof XSLTProcessor !== 'undefined') {
+        const formatter = await loadFormatter(flavour);
+        formatter.preview(text, target);
+
+        return;
+    }
+
+    const request = ++previewRequest;
+
+    if (text.trim() === '') {
+        target.innerHTML = '';
+
+        return;
+    }
+
+    const result = await requestJson<{ html: string }>(
+        'POST',
+        '/forums/preview',
+        {
+            message: text,
+            format: flavour,
+            character_id: characterId,
+        },
+    );
+
+    // Only the newest answer counts, if several were on their way.
+    if (request === previewRequest) {
+        // Rendered and cleaned by the server's formatter.
+        target.innerHTML = result.html;
+    }
+}
+
 export type Colours = {
     id: number;
     name: string;
