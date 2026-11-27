@@ -74,16 +74,16 @@ const action =
                 v-if="post.author.avatar"
                 :src="post.author.avatar"
                 alt=""
-                width="96"
-                height="96"
-                class="size-24 rounded object-cover"
+                width="160"
+                height="240"
+                class="aspect-[2/3] w-full max-w-40 rounded bg-chip object-contain"
                 loading="lazy"
             />
             <div
                 v-else
                 aria-hidden="true"
                 :class="[
-                    'flex size-24 items-center justify-center rounded font-display text-[34px] font-bold',
+                    'flex aspect-[2/3] w-full max-w-40 items-center justify-center rounded font-display text-[34px] font-bold',
                     post.author.kind === 'character'
                         ? 'bg-brand text-white'
                         : 'bg-chip text-ink',
@@ -111,15 +111,15 @@ const action =
                     :src="post.author.avatar"
                     alt=""
                     width="40"
-                    height="40"
-                    class="size-10 rounded object-cover"
+                    height="60"
+                    class="aspect-[2/3] w-10 flex-none rounded bg-chip object-contain"
                     loading="lazy"
                 />
                 <div
                     v-else
                     aria-hidden="true"
                     :class="[
-                        'flex size-10 items-center justify-center rounded font-display text-[15px] font-bold',
+                        'flex aspect-[2/3] w-10 flex-none items-center justify-center rounded font-display text-[15px] font-bold',
                         post.author.kind === 'character'
                             ? 'bg-brand text-white'
                             : 'bg-chip text-ink',
