@@ -51,11 +51,15 @@ class SourceData
             return [];
         }
 
-        return DB::connection($this->wordpressConnection)
+        return array_values(DB::connection($this->wordpressConnection)
             ->table($this->wordpressPrefix.'users')
             ->orderBy('ID')
             ->get(['user_login', 'user_email', 'display_name'])
-            ->map(fn (object $row) => (array) $row)
-            ->all();
+            ->map(fn (object $row) => [
+                'user_login' => (string) $row->user_login,
+                'user_email' => (string) $row->user_email,
+                'display_name' => (string) $row->display_name,
+            ])
+            ->all());
     }
 }

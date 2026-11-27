@@ -40,7 +40,7 @@ class Timezones
         $groups = [];
 
         foreach (timezone_identifiers_list() as $zone) {
-            $region = str_contains($zone, '/') ? strstr($zone, '/', true) : 'Other';
+            $region = str_contains($zone, '/') ? (string) strstr($zone, '/', true) : 'Other';
             $groups[$region][] = $zone;
         }
 

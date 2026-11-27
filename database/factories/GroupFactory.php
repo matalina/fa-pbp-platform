@@ -16,7 +16,7 @@ class GroupFactory extends Factory
      */
     public function definition(): array
     {
-        $name = ucfirst(fake()->unique()->words(2, true));
+        $name = ucfirst(fake()->unique()->word().' '.fake()->word());
 
         return [
             'name' => $name,

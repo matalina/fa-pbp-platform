@@ -150,7 +150,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function permissions(): Collection
     {
         if ($this->is_admin) {
-            return collect(Permission::cases());
+            /** @var Collection<int, Permission> $all */
+            $all = collect(Permission::cases());
+
+            return $all;
         }
 
         return $this->permissionCache ??= DB::table('group_permissions')
@@ -158,7 +161,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->where('group_user.user_id', $this->id)
             ->distinct()
             ->pluck('permission')
-            ->map(fn (string $value) => Permission::tryFrom($value))
+            ->map(fn (string $value): ?Permission => Permission::tryFrom($value))
             ->filter()
             ->values();
     }

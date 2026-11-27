@@ -101,7 +101,7 @@ class AccountImporter
 
     /**
      * @param  array<int, array<string, mixed>>  $rows
-     * @param  list<array{user_login: string, user_email: string}>  $wordpress
+     * @param  list<array{user_login: string, user_email: string, display_name: string}>  $wordpress
      * @param  array<string, list<int>>  $config
      * @return array<int, User> planned login key => login
      */
@@ -184,10 +184,10 @@ class AccountImporter
             }
 
             if ($key === null) {
-                $names = array_filter([mb_strtolower($wp['user_login']), mb_strtolower($wp['display_name'] ?? '')]);
+                $names = array_filter([mb_strtolower($wp['user_login']), mb_strtolower($wp['display_name'])]);
                 foreach ($rows as $uid => $row) {
                     if (in_array(mb_strtolower((string) $row['username']), $names, true)) {
-                        $key = $plan->loginFor($uid)?->key
+                        $key = $plan->loginFor($uid)->key
                             ?? (in_array($uid, array_map(fn (PlannedLogin $l) => $l->key, $plan->logins), true) ? $uid : null);
                         break;
                     }
@@ -251,7 +251,7 @@ class AccountImporter
             }
 
             $shared = in_array($uid, $plan->shared, true);
-            $owner = $shared ? null : $logins[$plan->loginFor($uid)?->key ?? 0] ?? null;
+            $owner = $shared ? null : $logins[$plan->loginFor($uid)->key ?? 0] ?? null;
 
             if (! $shared && $owner === null) {
                 $report->unmatched("Character #{$uid} has no login.");
@@ -345,10 +345,13 @@ class AccountImporter
             $group = Group::where('slug', $slug)->firstOrFail();
             $users = collect($uids)->map(fn (int $uid) => $loginsByUid[$uid] ?? null)->filter()->unique('id');
             $group->members()->syncWithoutDetaching($users->pluck('id'));
-            $report->groupMembers[$group->name] = $users->pluck('name')->sort()->values()->all();
+            $report->groupMembers[$group->name] = $users->map(fn (User $user) => $user->name)->sort()->values()->all();
         }
 
-        $report->groupMembers['Admins'] = collect($loginsByUid)->unique('id')->filter->is_admin->pluck('name')->sort()->values()->all();
+        $report->groupMembers['Admins'] = collect($loginsByUid)->unique('id')
+            ->filter(fn (User $user) => $user->is_admin)
+            ->map(fn (User $user) => $user->name)
+            ->sort()->values()->all();
     }
 
     /**
@@ -358,7 +361,7 @@ class AccountImporter
      */
     public static function splitName(string $name): array
     {
-        $parts = preg_split('/\s+/u', trim($name), 2);
+        $parts = explode(' ', (string) preg_replace('/\s+/u', ' ', trim($name)), 2);
 
         return [$parts[0], $parts[1] ?? null];
     }

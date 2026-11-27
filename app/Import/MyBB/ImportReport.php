@@ -17,7 +17,7 @@ class ImportReport
     /** @var list<array<string, mixed>> */
     public array $folds = [];
 
-    /** @var array<string, list<string>> */
+    /** @var array<string, array<int, string>> */
     public array $groupMembers = [];
 
     /** @var list<int> MyBB uids of logins matched to WordPress authors */

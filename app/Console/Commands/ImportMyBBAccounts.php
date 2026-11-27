@@ -25,14 +25,15 @@ class ImportMyBBAccounts extends Command
     {
         $report = $importer->run(SourceData::fromConfig(), (bool) $this->option('dry-run'));
         $data = $report->toArray();
+        $json = (string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
         $path = 'import/accounts-'.now()->format('Ymd-His').'.json';
         if (! $this->option('dry-run')) {
-            Storage::disk('local')->put($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            Storage::disk('local')->put($path, $json);
         }
 
         if ($this->option('json')) {
-            $this->line(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            $this->line($json);
 
             return self::SUCCESS;
         }
