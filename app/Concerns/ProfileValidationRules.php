@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Models\User;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -12,24 +13,41 @@ trait ProfileValidationRules
     /**
      * Get the validation rules used to validate user profiles.
      *
-     * @return array<string, array<int, Unique|ValidationRule|array<mixed>|string>>
+     * @return array<string, array<int, Unique|ValidationRule|Closure|array<mixed>|string>>
      */
     protected function profileRules(?int $userId = null): array
     {
         return [
-            'name' => $this->nameRules(),
+            'name' => $this->nameRules($userId),
             'email' => $this->emailRules($userId),
         ];
     }
 
     /**
-     * Get the validation rules used to validate user names.
+     * Account names: 2 to 30 letters, numbers, spaces and . _ - ' starting
+     * with a letter or number, unique ignoring capitals.
      *
-     * @return array<int, Unique|ValidationRule|array<mixed>|string>
+     * @return array<int, Unique|ValidationRule|Closure|array<mixed>|string>
      */
-    protected function nameRules(): array
+    protected function nameRules(?int $userId = null): array
     {
-        return ['required', 'string', 'max:255'];
+        return [
+            'required',
+            'string',
+            'min:2',
+            'max:30',
+            "regex:/^[\pL\pN][\pL\pN .'_-]*$/u",
+            function (string $attribute, mixed $value, Closure $fail) use ($userId) {
+                $taken = User::query()
+                    ->where('name_key', User::keyFor((string) $value))
+                    ->when($userId, fn ($query) => $query->whereKeyNot($userId))
+                    ->exists();
+
+                if ($taken) {
+                    $fail('That account name is already taken.');
+                }
+            },
+        ];
     }
 
     /**

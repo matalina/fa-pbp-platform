@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Validator;
 
 class ProfileUpdateRequest extends FormRequest
 {
@@ -29,5 +31,35 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return $this->profileRules($this->user()->id);
+    }
+
+    /**
+     * Members can rename their account once a month. Changing only the
+     * capitals or spacing of the current name doesn't count.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                /** @var User $user */
+                $user = $this->user();
+
+                if (! $this->renamesAccount() || $user->canRenameAccount()) {
+                    return;
+                }
+
+                $validator->errors()->add(
+                    'name',
+                    'You can change your account name once a month. Next change: '.$user->nextRenameAt()?->toFormattedDateString().'.',
+                );
+            },
+        ];
+    }
+
+    public function renamesAccount(): bool
+    {
+        return User::keyFor((string) $this->input('name')) !== $this->user()->name_key;
     }
 }

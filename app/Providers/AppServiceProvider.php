@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use App\Enums\Permission;
+use App\Models\User;
 use App\Support\SiteSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -25,6 +28,19 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configurePermissions();
+    }
+
+    /**
+     * Each permission is a gate; admins pass every gate.
+     */
+    protected function configurePermissions(): void
+    {
+        Gate::before(fn (User $user) => $user->is_admin ? true : null);
+
+        foreach (Permission::cases() as $permission) {
+            Gate::define($permission->value, fn (User $user) => $user->hasPermission($permission));
+        }
     }
 
     /**

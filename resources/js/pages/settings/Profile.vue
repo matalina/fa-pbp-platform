@@ -14,6 +14,11 @@ import { send } from '@/routes/verification';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const nextRenameAt = computed(() =>
+    page.props.nextRenameAt
+        ? new Date(String(page.props.nextRenameAt)).toLocaleDateString()
+        : null,
+);
 </script>
 
 <template>
@@ -25,7 +30,7 @@ const user = computed(() => page.props.auth.user);
         <Heading
             variant="small"
             title="Profile"
-            description="Update your name and email address"
+            description="Update your account name and email address"
         />
 
         <Form
@@ -34,16 +39,24 @@ const user = computed(() => page.props.auth.user);
             v-slot="{ errors, processing }"
         >
             <div class="grid gap-2">
-                <Label for="name">Name</Label>
+                <Label for="name">Account name</Label>
                 <Input
                     id="name"
                     class="mt-1 block w-full"
                     name="name"
                     :default-value="user.name"
                     required
-                    autocomplete="name"
-                    placeholder="Full name"
+                    autocomplete="nickname"
+                    placeholder="Account name"
+                    aria-describedby="name-help"
                 />
+                <p id="name-help" class="text-sm text-muted-foreground">
+                    Shown when you post as yourself rather than a character. You
+                    can change it once a month<template v-if="nextRenameAt"
+                        >; your next change is possible from
+                        {{ nextRenameAt }}</template
+                    >.
+                </p>
                 <InputError class="mt-2" :message="errors.name" />
             </div>
 
