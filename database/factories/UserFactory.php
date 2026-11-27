@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\ApprovalStatus;
+use App\Models\Group;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -73,5 +74,13 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
         ]);
+    }
+
+    /**
+     * A member of the Staff group, with the two-factor login staff tools need.
+     */
+    public function staff(): static
+    {
+        return $this->withTwoFactor()->afterCreating(fn (User $user) => $user->groups()->attach(Group::staff()->id));
     }
 }

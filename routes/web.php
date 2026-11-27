@@ -18,7 +18,6 @@ Route::inertia('credits', 'Credits')->name('credits');
 foreach ([
     'wiki' => ['Wiki', 'The wiki moves here from WordPress in a later phase.'],
     'chat' => ['Chat', 'Built-in chat with IC and OOC channels comes in a later phase.'],
-    'characters' => ['Characters', 'Character profiles and the character list come in a later phase.'],
     'search' => ['Search', 'Site-wide search comes in a later phase.'],
     'rules' => ['Rules', 'The community rules will be published here before the site opens.'],
     'terms' => ['Terms of Service', 'The Terms of Service will be published here before the site opens.'],
@@ -47,6 +46,7 @@ Route::middleware(['auth', 'verified', 'can:admin', 'staff.2fa'])
         Route::put('settings', [SiteSettingsController::class, 'update'])->name('settings.update');
     });
 
+require __DIR__.'/characters.php';
 require __DIR__.'/forums.php';
 require __DIR__.'/uploads.php';
 require __DIR__.'/settings.php';

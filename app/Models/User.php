@@ -17,6 +17,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -147,6 +148,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class)->withTimestamps();
+    }
+
+    /**
+     * The account's profile page. Addresses use the id, so renames keep old links working.
+     */
+    public function profileUrl(): string
+    {
+        return "/members/{$this->id}/".(Str::slug($this->name) ?: 'member');
     }
 
     public function isApproved(): bool
