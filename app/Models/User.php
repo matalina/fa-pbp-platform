@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -95,6 +96,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             $user->name = trim((string) preg_replace('/\s+/u', ' ', $user->name));
             $user->name_key = self::keyFor($user->name);
         });
+    }
+
+    /**
+     * Fortify reads the login field ("username or email") off the user, for
+     * example to label the two-factor QR code: the email, or the name.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function login(): Attribute
+    {
+        return Attribute::get(fn () => $this->email ?? $this->name);
     }
 
     /**
