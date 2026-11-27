@@ -29,10 +29,12 @@ class ThreadListController extends Controller
         private ThreadRows $rows,
     ) {}
 
-    public function newPosts(Request $request): Response
+    public function newPosts(Request $request, ReadTracker $reads): Response
     {
         $user = $request->user();
-        $since = $user->last_visit_at ?? $user->created_at ?? now();
+        // Since the last visit, but never before everything was last marked read.
+        $baseline = $reads->baseline($user);
+        $since = $user->last_visit_at !== null && $user->last_visit_at->greaterThan($baseline) ? $user->last_visit_at : $baseline;
 
         return $this->listing($request, 'New posts', 'Threads with posts since your last visit.', $since, 'new');
     }

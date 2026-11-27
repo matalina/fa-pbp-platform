@@ -215,7 +215,7 @@ test('unread tracking marks threads read when viewed, and Mark all read clears t
 
 test('New posts lists threads since the last visit and Today’s posts the last day', function () {
     $author = User::factory()->create();
-    $reader = User::factory()->create();
+    $reader = User::factory()->create(['created_at' => now()->subWeek()]);
     $forum = Forum::factory()->create();
     $old = writer()->startThread($author, $forum, 'Old', 'x', null);
     $old->forceFill(['last_post_at' => now()->subDays(3)])->save();
@@ -246,4 +246,25 @@ test('a new visit starts after 15 minutes away', function () {
 
     expect($user->fresh()->last_visit_at->timestamp)->toBe(now()->subHour()->timestamp)
         ->and($user->fresh()->last_active_at->timestamp)->toBe(now()->timestamp);
+});
+
+test('a last-active time in the future doesn’t stop visits being tracked', function () {
+    $user = User::factory()->create(['last_active_at' => now()->addHours(6), 'last_visit_at' => now()->subYears(10), 'forums_read_at' => now()->subHour()]);
+
+    $this->actingAs($user)->get('/forums');
+
+    expect($user->fresh()->last_active_at->timestamp)->toBe(now()->timestamp)
+        ->and($user->fresh()->last_visit_at->timestamp)->toBe(now()->subHour()->timestamp);
+});
+
+test('New posts never reaches back before everything was marked read', function () {
+    $author = User::factory()->create();
+    $reader = User::factory()->create(['created_at' => now()->subYears(10), 'forums_read_at' => now()->subHour()]);
+    $old = writer()->startThread($author, Forum::factory()->create(), 'Old news', 'x', null);
+    $old->forceFill(['last_post_at' => now()->subDays(2)])->save();
+    writer()->startThread($author, Forum::factory()->create(), 'Fresh', 'x', null);
+    $reader->forceFill(['last_visit_at' => now()->subYears(10), 'last_active_at' => now()])->save();
+
+    $this->actingAs($reader)->get('/forums/new')
+        ->assertInertia(fn (Assert $page) => $page->has('threads', 1)->where('threads.0.subject', 'Fresh'));
 });

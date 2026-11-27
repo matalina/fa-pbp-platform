@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Forums\ReadTracker;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,14 +22,16 @@ class TrackVisit
         $user = $request->user();
 
         if ($user !== null) {
-            $active = $user->last_active_at;
             $now = now();
+            // A time in the future (a clock or time-zone mix-up) counts as never.
+            $active = $user->last_active_at?->lessThanOrEqualTo($now) ? $user->last_active_at : null;
 
             if ($active === null || $active->lessThan($now->copy()->subMinute())) {
                 $updates = ['last_active_at' => $now];
 
                 if ($active === null || $active->lessThan($now->copy()->subMinutes(self::VISIT_GAP_MINUTES))) {
-                    $updates['last_visit_at'] = $active ?? $user->forums_read_at ?? $user->created_at ?? $now;
+                    // First visit: since everything was last marked read, or the account was made.
+                    $updates['last_visit_at'] = $active ?? app(ReadTracker::class)->baseline($user);
                 }
 
                 $user->forceFill($updates)->saveQuietly();
