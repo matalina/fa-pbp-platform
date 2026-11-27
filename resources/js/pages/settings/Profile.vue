@@ -5,6 +5,8 @@ import { computed } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
+import TimezoneSelect from '@/components/TimezoneSelect.vue';
+import { useDates } from '@/composables/useDates';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,11 +16,14 @@ import { send } from '@/routes/verification';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const { formatDate, format } = useDates();
 const nextRenameAt = computed(() =>
     page.props.nextRenameAt
-        ? new Date(String(page.props.nextRenameAt)).toLocaleDateString()
+        ? formatDate(String(page.props.nextRenameAt))
         : null,
 );
+const now = format(new Date(), { timeStyle: 'short' });
+const zones = computed(() => page.props.timezones as Record<string, string[]>);
 </script>
 
 <template>
@@ -30,7 +35,7 @@ const nextRenameAt = computed(() =>
         <Heading
             variant="small"
             title="Profile"
-            description="Update your account name and email address"
+            description="Update your account name, email address and time zone"
         />
 
         <Form
@@ -93,6 +98,23 @@ const nextRenameAt = computed(() =>
                 >
                     A new verification link has been sent to your email address.
                 </div>
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="timezone">Time zone</Label>
+                <TimezoneSelect
+                    id="timezone"
+                    name="timezone"
+                    :zones="zones"
+                    :model-value="user.timezone ?? null"
+                    :default-label="`Site default (${page.props.siteTimezone})`"
+                    aria-describedby="timezone-help"
+                />
+                <p id="timezone-help" class="text-sm text-muted-foreground">
+                    Every date and time on the site shows in this zone. It is
+                    {{ now }} there now.
+                </p>
+                <InputError class="mt-2" :message="errors.timezone" />
             </div>
 
             <div class="flex items-center gap-4">

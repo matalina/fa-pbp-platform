@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 class RegisterMember
 {
     /**
-     * @param  array{name: string, email: string, password: ?string, birthdate: string}  $details
+     * @param  array{name: string, email: string, password: ?string, birthdate: string, timezone?: ?string}  $details
      */
     public function handle(array $details): User
     {
@@ -28,6 +28,7 @@ class RegisterMember
             'name' => $details['name'],
             'email' => mb_strtolower($details['email']),
             'password' => $details['password'],
+            'timezone' => ($details['timezone'] ?? null) ?: null,
         ]);
 
         $user->forceFill([

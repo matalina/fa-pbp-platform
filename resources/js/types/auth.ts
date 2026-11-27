@@ -6,6 +6,7 @@ export type User = {
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     is_admin?: boolean;
+    timezone?: string | null;
     approval_status?: 'pending' | 'approved' | 'rejected';
     approval_note?: string | null;
     created_at: string;

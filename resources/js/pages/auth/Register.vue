@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
+import { browserTimezone } from '@/composables/useDates';
 import { store } from '@/routes/register';
 
 defineProps<{
@@ -23,6 +24,9 @@ defineOptions({
             'Create your account. Staff approve new accounts before they can post.',
     },
 });
+
+// Pre-filled from the browser; members can change it later in settings.
+const timezone = browserTimezone();
 
 const checkbox =
     'mt-0.5 size-5 flex-none rounded border-line accent-[var(--fa-action)]';
@@ -153,6 +157,8 @@ const checkbox =
                     <InputError :message="errors.terms" />
                 </div>
             </fieldset>
+
+            <input type="hidden" name="timezone" :value="timezone" />
 
             <!-- Left empty by people; bots fill it in. -->
             <div class="absolute -left-[9999px]" aria-hidden="true">

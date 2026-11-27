@@ -55,6 +55,7 @@ class CreateNewUser implements CreatesNewUsers
             ],
             'rules' => ['accepted'],
             'terms' => ['accepted'],
+            'timezone' => ['nullable', 'timezone:all'],
         ], [
             'birthdate.before_or_equal' => "You must be at least {$minimumAge} years old to join.",
             'rules.accepted' => 'Please confirm you have read the rules.',
@@ -68,6 +69,7 @@ class CreateNewUser implements CreatesNewUsers
             'email' => $input['email'],
             'password' => $input['password'],
             'birthdate' => $input['birthdate'],
+            'timezone' => $input['timezone'] ?? null,
         ]);
 
         RateLimiter::hit($throttleKey, 3600);

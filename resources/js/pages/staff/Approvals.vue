@@ -2,6 +2,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 import { Button } from '@/components/ui/button';
+import { useDates } from '@/composables/useDates';
 
 type PendingAccount = {
     id: number;
@@ -35,11 +36,7 @@ function reject(account: PendingAccount): void {
     );
 }
 
-const joined = (iso: string): string =>
-    new Date(iso).toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    });
+const { format: joined } = useDates();
 </script>
 
 <template>
