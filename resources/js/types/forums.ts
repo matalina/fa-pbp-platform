@@ -45,6 +45,7 @@ export type ThreadRow = {
     isSticky: boolean;
     isClosed: boolean;
     isNsfw: boolean;
+    isMoved: boolean;
     unread: boolean;
     lastPost: { by: string; at: string; url: string } | null;
     forum: { id: number; name: string; url: string } | null;

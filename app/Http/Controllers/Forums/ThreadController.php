@@ -49,6 +49,11 @@ class ThreadController extends Controller
         $user = $request->user();
         [$model, $forum] = $this->find($request, $thread);
 
+        // MyBB's "Moved:" stubs send readers on to the thread itself.
+        if ($model->moved_to_id !== null) {
+            return redirect("/forums/t/{$model->moved_to_id}", 301);
+        }
+
         if ($slug !== $model->slug()) {
             return redirect($model->url().($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301);
         }

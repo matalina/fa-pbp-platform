@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -54,7 +53,8 @@ class Upload extends Model
      */
     public function url(): string
     {
-        return Storage::disk($this->disk)->url($this->path);
+        // Site-relative, so posts keep working on any domain.
+        return '/storage/'.ltrim($this->path, '/');
     }
 
     /**

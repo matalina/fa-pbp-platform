@@ -64,7 +64,7 @@ class PostCards
                 'editedAt' => $post->edited_at?->toIso8601String(),
                 'html' => $html[$post->id],
                 'signatureHtml' => $signature ? $this->formatter->renderText($signature, $post->character_id, $post->character?->name) : null,
-                'author' => Identity::card($post->user, $post->character),
+                'author' => Identity::card($post->user, $post->character, $post->author_name),
                 // Shared characters are posted by many logins; staff see which one.
                 'postedBy' => $staff && $post->character_id !== null && $post->character?->user_id !== $post->user_id
                     ? Identity::accountName($post->user)

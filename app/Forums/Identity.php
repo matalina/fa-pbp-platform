@@ -13,13 +13,13 @@ use App\Models\User;
  */
 class Identity
 {
-    public static function name(?User $user, ?Character $character): string
+    public static function name(?User $user, ?Character $character, ?string $fallback = null): string
     {
         if ($character !== null) {
             return $character->name;
         }
 
-        return self::accountName($user);
+        return $user === null && $fallback ? $fallback : self::accountName($user);
     }
 
     public static function accountName(?User $user): string
@@ -34,16 +34,16 @@ class Identity
     /**
      * @return array{kind: string, name: string, initials: string, avatar: string|null, subtitle: string, characterId: int|null}
      */
-    public static function card(?User $user, ?Character $character): array
+    public static function card(?User $user, ?Character $character, ?string $fallback = null): array
     {
-        $name = self::name($user, $character);
+        $name = self::name($user, $character, $fallback);
 
         if ($character !== null) {
             $subtitle = $character->is_shared
                 ? 'Shared character'
                 : 'Character of '.self::accountName($character->owner);
         } else {
-            $subtitle = 'Account';
+            $subtitle = $user === null ? 'Guest' : 'Account';
         }
 
         return [

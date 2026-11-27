@@ -30,6 +30,7 @@ use Illuminate\Support\Str;
  * @property bool $is_sticky
  * @property bool $is_nsfw
  * @property int $visible
+ * @property int|null $moved_to_id
  * @property Carbon|null $created_at
  */
 class Thread extends Model

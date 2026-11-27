@@ -52,6 +52,7 @@ const count = (n: number): string => n.toLocaleString('en-GB');
                         'text-[17px] text-ink no-underline hover:text-link',
                         thread.unread ? 'font-bold' : 'font-semibold',
                     ]"
+                    ><template v-if="thread.isMoved">Moved: </template
                     >{{ thread.subject }}</Link
                 >
                 <Link

@@ -29,7 +29,8 @@ class ThreadRows
             return [
                 'id' => $thread->id,
                 'subject' => $thread->subject,
-                'url' => $thread->url(),
+                'url' => $thread->moved_to_id ? "/forums/t/{$thread->moved_to_id}" : $thread->url(),
+                'isMoved' => $thread->moved_to_id !== null,
                 'newUrl' => "/forums/t/{$thread->id}/new",
                 'startedBy' => Identity::name($thread->user, $thread->character),
                 'startedAt' => $thread->created_at?->toIso8601String(),

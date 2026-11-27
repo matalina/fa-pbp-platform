@@ -42,4 +42,46 @@ return [
         'site_editors' => [109, 83],
     ],
 
+    // fa:import-forums: threads, posts, attachments and subscriptions.
+    'forums' => [
+        // Categories whose posts show as the owner's account (OOC). Every
+        // other category is IC, where posts stay as their character.
+        'ooc_categories' => [3],
+
+        // Forums in those categories whose posts stay with their characters
+        // (Biographies & Backstory), with their sub-forums.
+        'keep_character_forums' => [10],
+
+        // Forums where posts may be written as a past life.
+        'past_lives_forums' => [11],
+
+        // MyBB usergroups that become site groups, for private forums.
+        'groups' => [
+            8 => ['slug' => 'beta-readers', 'name' => 'Beta-readers', 'description' => 'Can read and post in the Beta-Reader forum.'],
+        ],
+    ],
+
+    'files' => [
+        // MyBB's uploads folder: a path on this server (on the live server at
+        // switch-over), or else its web address.
+        'uploads_path' => env('MYBB_UPLOADS_PATH'),
+        'uploads_url' => env('MYBB_UPLOADS_URL', 'https://forums.thefirstage.org/uploads'),
+        'concurrency' => (int) env('FA_IMPORT_FETCH_CONCURRENCY', 6),
+        'timeout' => (int) env('FA_IMPORT_FETCH_TIMEOUT', 15),
+        'max_bytes' => 15 * 1024 * 1024,
+    ],
+
+    'links' => [
+        // Hosts the site has lived on: links to them are rewritten to new pages.
+        'own_hosts' => [
+            'thefirstage.org', 'www.thefirstage.org', 'forums.thefirstage.org',
+            'new.thefirstage.org', 'thefirstage.just-us.net', 'www.thefirstage.just-us.net',
+        ],
+        // More of them, such as old server addresses, comma-separated in .env.
+        'extra_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('FA_IMPORT_OLD_HOSTS', ''))))),
+
+        // Where the forum lived before MyBB. Nothing maps there; links are listed.
+        'old_forum_hosts' => ['w11.zetaboards.com', 's11.zetaboards.com'],
+    ],
+
 ];

@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $user_id
  * @property int|null $character_id
  * @property int|null $original_character_id
+ * @property string|null $author_name
  * @property int|null $past_life_id
  * @property string $message
  * @property string|null $parsed

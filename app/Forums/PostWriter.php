@@ -115,7 +115,7 @@ class PostWriter
      */
     public function recountForum(Forum $forum): void
     {
-        $threads = Thread::query()->where('forum_id', $forum->id)->visible();
+        $threads = Thread::query()->where('forum_id', $forum->id)->visible()->whereNull('moved_to_id');
         $last = (clone $threads)->whereNotNull('last_post_at')->orderByDesc('last_post_at')->first(['last_post_id', 'last_post_at']);
 
         $forum->forceFill([
