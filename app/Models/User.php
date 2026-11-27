@@ -31,6 +31,10 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $email
  * @property Carbon|null $email_verified_at
  * @property string|null $password
+ * @property int|null $mybb_uid
+ * @property string|null $legacy_password
+ * @property string|null $legacy_salt
+ * @property string|null $legacy_password_type
  * @property string|null $avatar
  * @property string|null $signature
  * @property bool $is_admin
@@ -54,7 +58,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'avatar', 'signature', 'timezone'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'name_key', 'birthdate'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'name_key', 'birthdate', 'legacy_password', 'legacy_salt', 'legacy_password_type'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */

@@ -64,6 +64,34 @@ return [
             ]) : [],
         ],
 
+        // The old MyBB forum, read-only, for the import (see config/fa-import.php).
+        'mybb' => [
+            'driver' => 'mysql',
+            'host' => env('MYBB_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('MYBB_DB_PORT', env('DB_PORT', '3306')),
+            'database' => env('MYBB_DB_DATABASE', 'firstage_dev'),
+            'username' => env('MYBB_DB_USERNAME', env('DB_USERNAME')),
+            'password' => env('MYBB_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+        ],
+
+        // The old WordPress site, read-only, for the import. Optional.
+        'wordpress' => [
+            'driver' => 'mysql',
+            'host' => env('WORDPRESS_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('WORDPRESS_DB_PORT', env('DB_PORT', '3306')),
+            'database' => env('WORDPRESS_DB_DATABASE'),
+            'username' => env('WORDPRESS_DB_USERNAME', env('DB_USERNAME')),
+            'password' => env('WORDPRESS_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

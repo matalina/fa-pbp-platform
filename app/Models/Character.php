@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CharacterStatus;
 use Database\Factories\CharacterFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,11 +29,16 @@ use Illuminate\Support\Carbon;
  * @property string|null $speech_color_light
  * @property string|null $speech_color_dark
  * @property Carbon|null $approved_at
+ * @property string|null $legacy_password
+ * @property string|null $legacy_salt
+ * @property string|null $legacy_password_type
+ * @property int|null $mybb_as_uid
  */
 #[Fillable([
     'first_name', 'last_name', 'status', 'avatar', 'signature',
     'speech_color_light', 'speech_color_dark',
 ])]
+#[Hidden(['legacy_password', 'legacy_salt', 'legacy_password_type'])]
 class Character extends Model
 {
     /** @use HasFactory<CharacterFactory> */
