@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import InputError from '@/components/InputError.vue';
 import TimezoneSelect from '@/components/TimezoneSelect.vue';
 import { Button } from '@/components/ui/button';
@@ -23,7 +24,7 @@ const modes = [
 </script>
 
 <template>
-    <Head title="Site settings" />
+    <PageHead title="Site settings" />
 
     <div class="flex max-w-xl flex-col gap-6">
         <div>

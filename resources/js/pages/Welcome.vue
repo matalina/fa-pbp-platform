@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import { computed } from 'vue';
 import AscendancyMark from '@/components/theme/AscendancyMark.vue';
 import type { User } from '@/types';
@@ -27,7 +28,10 @@ const sections = computed(() => [
 </script>
 
 <template>
-    <Head title="Home" />
+    <PageHead
+        title="Home"
+        description="A play-by-post role-play set in near-future Moscow: forums, a wiki and chat for The First Age."
+    />
 
     <section
         class="flex flex-col gap-6 border-b-2 border-brand pb-8 sm:flex-row sm:items-center sm:gap-10"

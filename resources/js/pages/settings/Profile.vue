@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
+import { Form, usePage } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
@@ -27,7 +28,7 @@ const zones = computed(() => page.props.timezones as Record<string, string[]>);
 </script>
 
 <template>
-    <Head title="Profile settings" />
+    <PageHead title="Profile settings" />
 
     <h1 class="sr-only">Profile settings</h1>
 

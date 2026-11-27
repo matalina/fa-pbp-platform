@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -28,7 +29,10 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Log in" />
+    <PageHead
+        title="Log in"
+        description="Log in to The First Age with your username or email."
+    />
 
     <div
         v-if="status"

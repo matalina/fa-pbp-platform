@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -22,7 +23,7 @@ const props = defineProps<Props>();
 </script>
 
 <template>
-    <Head title="Security settings" />
+    <PageHead title="Security settings" />
 
     <h1 class="sr-only">Security settings</h1>
 

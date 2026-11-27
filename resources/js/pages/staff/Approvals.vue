@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import { reactive } from 'vue';
 import { Button } from '@/components/ui/button';
 import { useDates } from '@/composables/useDates';
@@ -40,7 +41,7 @@ const { format: joined } = useDates();
 </script>
 
 <template>
-    <Head title="Approval queue" />
+    <PageHead title="Approval queue" />
 
     <div class="flex flex-col gap-6">
         <div>

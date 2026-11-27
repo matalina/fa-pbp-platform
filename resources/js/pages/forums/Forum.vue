@@ -33,7 +33,7 @@ defineProps<{
 </script>
 
 <template>
-    <ForumHead :title="forum.name" />
+    <ForumHead :title="forum.name" :description="forum.description" />
 
     <div class="flex flex-col gap-6">
         <Breadcrumb :crumbs="breadcrumb" :current="forum.name" />

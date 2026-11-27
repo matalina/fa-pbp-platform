@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 </script>
 
 <template>
-    <Head title="Credits" />
+    <PageHead
+        title="Credits"
+        description="The software, fonts and artwork The First Age is built with, and the people who made it."
+    />
 
     <article class="flex max-w-[70ch] flex-col gap-6">
         <h1

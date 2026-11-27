@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 
@@ -13,7 +14,7 @@ function save(): void {
 </script>
 
 <template>
-    <Head title="Forum settings" />
+    <PageHead title="Forum settings" />
 
     <h1 class="sr-only">Forum settings</h1>
 

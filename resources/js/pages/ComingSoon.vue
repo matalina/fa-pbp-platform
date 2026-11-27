@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import AscendancyMark from '@/components/theme/AscendancyMark.vue';
 
 defineProps<{ title: string; description: string }>();
 </script>
 
 <template>
-    <Head :title="title" />
+    <PageHead :title="title" :description="description" />
 
     <div class="flex flex-col gap-4">
         <p class="fa-kicker">Coming soon</p>

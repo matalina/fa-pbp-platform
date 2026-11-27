@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -20,7 +21,7 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Email verification" />
+    <PageHead title="Email verification" />
 
     <div
         v-if="status === 'verification-link-sent'"

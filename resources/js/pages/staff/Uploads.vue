@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head, router } from '@inertiajs/vue3';
+import { Form, router } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import { ref } from 'vue';
 import PageLinks from '@/components/forums/PageLinks.vue';
 import InputError from '@/components/InputError.vue';
@@ -56,7 +57,7 @@ const mb = (bytes: number): string => `${(bytes / 1048576).toFixed(1)} MB`;
 </script>
 
 <template>
-    <Head title="Uploads library" />
+    <PageHead title="Uploads library" />
 
     <div class="flex flex-col gap-6">
         <div>

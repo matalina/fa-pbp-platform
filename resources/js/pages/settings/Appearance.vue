@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import Heading from '@/components/Heading.vue';
 import { edit } from '@/routes/appearance';
 </script>
 
 <template>
-    <Head title="Appearance settings" />
+    <PageHead title="Appearance settings" />
 
     <h1 class="sr-only">Appearance settings</h1>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form } from '@inertiajs/vue3';
+import PageHead from '@/components/PageHead.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -33,7 +34,10 @@ const checkbox =
 </script>
 
 <template>
-    <Head title="Join" />
+    <PageHead
+        title="Join"
+        description="Join The First Age, a play-by-post role-play in near-future Moscow."
+    />
 
     <Form
         v-bind="store.form()"
