@@ -38,6 +38,7 @@ import {
     faMoon,
     faQrcode,
     faShieldHalved,
+    faSliders,
     faSort,
     faSun,
     faTableCells,
@@ -102,6 +103,7 @@ export const ScanLine = icon(faQrcode);
 export const Search = icon(faMagnifyingGlass);
 export const Settings = icon(faGear);
 export const ShieldCheck = icon(faShieldHalved);
+export const SlidersIcon = icon(faSliders);
 export const Sun = icon(faSun);
 export const Trash2 = icon(faTrashCan);
 export const TriangleAlertIcon = icon(faTriangleExclamation);

@@ -15,6 +15,10 @@ class SiteSettings
 {
     private const CACHE_KEY = 'site-settings';
 
+    public const MIN_GAME_YEAR = 1900;
+
+    public const MAX_GAME_YEAR = 3000;
+
     /** @var array<string, mixed>|null */
     private ?array $values = null;
 
@@ -50,6 +54,19 @@ class SiteSettings
         $value = $this->get('appearance');
 
         return in_array($value, Appearance::SITE_DEFAULTS, true) ? $value : 'dark';
+    }
+
+    /**
+     * The in-game year (2067 at launch).
+     */
+    public function gameYear(): int
+    {
+        $value = $this->get('game_year');
+        $year = filter_var($value, FILTER_VALIDATE_INT);
+
+        return $year !== false && $year >= self::MIN_GAME_YEAR && $year <= self::MAX_GAME_YEAR
+            ? $year
+            : (int) config('fa.defaults.game_year', 2067);
     }
 
     public function defaultTimezone(): string

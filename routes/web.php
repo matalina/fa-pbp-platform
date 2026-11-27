@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Permission;
+use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\Staff\AccountApprovalController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,14 @@ Route::middleware(['auth', 'verified', 'can:'.Permission::ApproveAccounts->value
         Route::get('approvals', [AccountApprovalController::class, 'index'])->name('approvals');
         Route::post('approvals/{user}/approve', [AccountApprovalController::class, 'approve'])->name('approvals.approve');
         Route::post('approvals/{user}/reject', [AccountApprovalController::class, 'reject'])->name('approvals.reject');
+    });
+
+Route::middleware(['auth', 'verified', 'can:admin', 'staff.2fa'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('settings', [SiteSettingsController::class, 'edit'])->name('settings');
+        Route::put('settings', [SiteSettingsController::class, 'update'])->name('settings.update');
     });
 
 require __DIR__.'/settings.php';

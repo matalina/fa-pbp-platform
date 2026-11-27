@@ -38,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::before(fn (User $user) => $user->is_admin ? true : null);
 
+        // Admin-only tools (site settings). Gate::before lets admins through.
+        Gate::define('admin', fn (User $user) => false);
+
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn (User $user) => $user->hasPermission($permission));
         }

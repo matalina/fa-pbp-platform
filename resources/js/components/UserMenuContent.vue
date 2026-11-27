@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { LogOut, Settings, UserCheck } from '@/lib/icons';
+import { LogOut, Settings, SlidersIcon, UserCheck } from '@/lib/icons';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -19,6 +19,7 @@ type Props = {
 
 const page = usePage<{ staff: { pendingApprovals: number } | null }>();
 const staff = computed(() => page.props.staff);
+const isAdmin = computed(() => Boolean(page.props.auth?.user?.is_admin));
 
 const handleLogout = () => {
     router.flushAll();
@@ -35,6 +36,15 @@ defineProps<Props>();
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
+        <DropdownMenuItem v-if="isAdmin" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/admin/settings"
+            >
+                <SlidersIcon class="mr-2 h-4 w-4" />
+                Site settings
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem v-if="staff" :as-child="true">
             <Link
                 class="block w-full cursor-pointer text-ink hover:text-ink"

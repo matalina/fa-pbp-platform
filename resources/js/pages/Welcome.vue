@@ -4,18 +4,26 @@ import { computed } from 'vue';
 import AscendancyMark from '@/components/theme/AscendancyMark.vue';
 import type { User } from '@/types';
 
-const page = usePage<{ auth: { user: User | null } }>();
+const page = usePage<{
+    auth: { user: User | null };
+    site: { gameYear: number };
+}>();
 const signedIn = computed(() => page.props.auth.user !== null);
 
-const sections = [
-    { title: 'Setting', text: 'Moscow, 2067, and the Ages before it.' },
+const gameYear = computed(() => page.props.site.gameYear);
+
+const sections = computed(() => [
+    {
+        title: 'Setting',
+        text: `Moscow, ${gameYear.value}, and the Ages before it.`,
+    },
     { title: 'Get started', text: 'How to join and make a character.' },
     { title: 'Our game stories', text: 'Every thread of the story so far.' },
     {
         title: 'Community',
         text: 'Chat, Discord, the forums and how to reach staff.',
     },
-];
+]);
 </script>
 
 <template>
@@ -26,7 +34,7 @@ const sections = [
     >
         <AscendancyMark :size="120" class="size-20 sm:size-[120px]" />
         <div class="flex flex-col gap-3">
-            <p class="fa-kicker">IC date · 2067 · Moscow</p>
+            <p class="fa-kicker">IC date · {{ gameYear }} · Moscow</p>
             <h1
                 class="font-display text-[44px] leading-[0.95] font-bold tracking-[0.03em] uppercase sm:text-[64px]"
             >

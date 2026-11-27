@@ -6,6 +6,7 @@ use App\Enums\ApprovalStatus;
 use App\Enums\Permission;
 use App\Models\User;
 use App\Support\Appearance;
+use App\Support\SiteSettings;
 use App\Support\Timezones;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -21,7 +22,11 @@ class HandleInertiaRequests extends Middleware
      */
     protected $rootView = 'app';
 
-    public function __construct(private Appearance $appearance, private Timezones $timezones) {}
+    public function __construct(
+        private Appearance $appearance,
+        private Timezones $timezones,
+        private SiteSettings $settings,
+    ) {}
 
     /**
      * Determines the current asset version.
@@ -65,6 +70,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'appearance' => $this->appearance->forPage($request),
             'timezone' => $this->timezones->for($request->user()),
+            'site' => [
+                'gameYear' => $this->settings->gameYear(),
+            ],
             'staff' => fn () => $this->staffProps($request->user()),
         ];
     }
