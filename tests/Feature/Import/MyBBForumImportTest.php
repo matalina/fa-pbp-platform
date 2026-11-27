@@ -70,6 +70,7 @@ beforeEach(function () {
         $t->integer('uid');
         $t->integer('usergroup');
         $t->string('additionalgroups')->default('');
+        $t->string('avatar')->default('');
     });
     $schema->create('mybb_threads', function (Blueprint $t) {
         $t->integer('tid')->primary();
@@ -142,7 +143,7 @@ beforeEach(function () {
     ]);
 
     // The accounts import has already run: logins and characters with MyBB uids.
-    $this->owner = User::factory()->create(['name' => 'ian', 'forums_read_at' => null]);
+    $this->owner = User::factory()->create(['name' => 'ian', 'mybb_uid' => 50, 'forums_read_at' => null]);
     $this->admin = User::factory()->create(['name' => 'akddev', 'mybb_uid' => 1]);
     foreach ([[50, 'Nox', 'Durante'], [51, 'Laszlo', 'Kadar']] as [$id, $first, $last]) {
         $character = Character::factory()->for($this->owner, 'owner')->make(['first_name' => $first, 'last_name' => $last, 'avatar' => './uploads/avatars/avatar_'.$id.'.png?dateline=1']);
@@ -152,7 +153,7 @@ beforeEach(function () {
     $npc = Character::factory()->shared()->make(['first_name' => 'Legione', 'last_name' => 'Sumus']);
     $npc->id = 374;
     $npc->save();
-    insertEach($db, 'mybb_users', [['uid' => 50, 'usergroup' => 2, 'additionalgroups' => '8'], ['uid' => 51, 'usergroup' => 2, 'additionalgroups' => '']]);
+    insertEach($db, 'mybb_users', [['uid' => 1, 'usergroup' => 4, 'additionalgroups' => '', 'avatar' => './uploads/avatars/avatar_1.png?dateline=1'], ['uid' => 50, 'usergroup' => 2, 'additionalgroups' => '8'], ['uid' => 51, 'usergroup' => 2, 'additionalgroups' => '']]);
 
     insertEach($db, 'mybb_threads', [
         ['tid' => 100, 'fid' => 8, 'subject' => 'Server stuff &amp; more', 'uid' => 50, 'dateline' => 1_600_000_000, 'firstpost' => 1000, 'lastpost' => 1_600_000_200, 'views' => 12, 'replies' => 2],
@@ -315,7 +316,7 @@ test('subscriptions come across per login, and a re-run keeps what members chang
     expect(DB::table('thread_subscriptions')->value('subscribed'))->toBe(0)
         ->and(Thread::find(100)->is_nsfw)->toBeTrue()
         ->and(Post::count())->toBe(7)
-        ->and(Upload::count())->toBe(4);
+        ->and(Upload::count())->toBe(5);
 });
 
 test('everything imported counts as read', function () {
@@ -346,4 +347,16 @@ test('the link rewriter knows MyBB and WordPress addresses', function () {
         ->and($links->map('https://example.com/thread-1.html'))->toBeNull()
         ->and($links->map('https://thefirstage.org/somewhere/odd'))->toBeNull()
         ->and($links->unmapped)->toHaveKey('our old address, unknown page: thefirstage.org/somewhere/odd');
+});
+
+test('logins take their MyBB main account’s avatar, and keep one they already have', function () {
+    $kept = User::factory()->create(['mybb_uid' => 51, 'avatar' => '/storage/uploads/mine.png']);
+
+    importForums();
+
+    expect($this->owner->fresh()->avatar)->toBe(Character::find(50)->avatar)
+        ->and($this->owner->fresh()->avatar)->toStartWith('/storage/uploads/')
+        // The account-only admin had its own avatar in MyBB.
+        ->and($this->admin->fresh()->avatar)->toStartWith('/storage/uploads/')
+        ->and($kept->fresh()->avatar)->toBe('/storage/uploads/mine.png');
 });

@@ -44,6 +44,8 @@ class ForumImporter
 {
     private ForumImportReport $report;
 
+    private ForumSource $source;
+
     private LinkRewriter $links;
 
     /** @var Collection<int, Character> */
@@ -82,6 +84,7 @@ class ForumImporter
     public function run(ForumSource $source, array $options = [], ?callable $progress = null): ForumImportReport
     {
         $this->report = new ForumImportReport;
+        $this->source = $source;
         $dryRun = (bool) ($options['dry_run'] ?? false);
         $downloads = ! $dryRun && ($options['downloads'] ?? true);
         $progress ??= fn (string $step, ?int $total = null) => null;
@@ -423,6 +426,8 @@ class ForumImporter
             $this->report->set('avatars_not_downloaded', count($wanted));
         }
 
+        $this->loginAvatars($config, $downloads);
+
         foreach ($this->characters as $character) {
             $signature = (string) $character->signature;
 
@@ -451,6 +456,60 @@ class ForumImporter
         $path = $config['uploads_path'] ?? null;
 
         return $path ? 'file://'.rtrim((string) $path, '/').'/'.$relative : rtrim((string) $config['uploads_url'], '/').'/'.$relative;
+    }
+
+    /**
+     * Each login gets the avatar its MyBB main account had, so posts made
+     * as the account (new OOC posts, and the old OOC posts moved to it)
+     * keep the face members know. Account-only rows (akddev) bring their
+     * own. A login that already has an avatar keeps it.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    private function loginAvatars(array $config, bool $downloads): void
+    {
+        $avatars = Character::query()->whereNotNull('avatar')->where('avatar', 'like', '/storage/%')->pluck('avatar', 'id');
+
+        // Account-only MyBB rows have no character to borrow from: fetch theirs.
+        if ($downloads && $this->accountLogins !== []) {
+            $wanted = [];
+            $uidFor = [];
+
+            foreach ($this->source->avatarsOf(array_keys($this->accountLogins)) as $uid => $avatar) {
+                $url = str_starts_with($avatar, './uploads/') || str_starts_with($avatar, 'uploads/')
+                    ? $this->mybbFile($config, (string) preg_replace('#^\.?/?uploads/#', '', strtok($avatar, '?') ?: ''))
+                    : (preg_match('#^https?://#i', $avatar) ? $avatar : null);
+
+                if ($url !== null) {
+                    $wanted[$url] = ['source' => Upload::SOURCE_MYBB_AVATAR, 'user_id' => $this->accountLogins[$uid]];
+                    $uidFor[$url] = $uid;
+                }
+            }
+
+            [$done, $failed] = $wanted === [] ? [[], []] : $this->fetchFiles($config, $wanted, true);
+
+            foreach ($done as $url => $upload) {
+                $avatars[$uidFor[$url]] = $upload->url();
+            }
+
+            foreach ($failed as $url => $error) {
+                $this->report->failed($url, $error, 'avatar of MyBB account '.$uidFor[$url]);
+            }
+        }
+
+        $given = 0;
+
+        foreach (User::query()->whereNotNull('mybb_uid')->whereNull('avatar')->whereNull('deleted_member_at')->get(['id', 'mybb_uid']) as $login) {
+            $avatar = $avatars[(int) $login->mybb_uid] ?? null;
+
+            if ($avatar !== null) {
+                User::query()->whereKey($login->id)->update(['avatar' => $avatar]);
+                $given++;
+            }
+        }
+
+        $this->report->set('login_avatars_given', $given);
+        $this->report->set('logins_with_avatar', User::query()->whereNotNull('avatar')->count());
     }
 
     /**

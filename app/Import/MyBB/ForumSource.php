@@ -94,6 +94,18 @@ class ForumSource
         }
     }
 
+    /**
+     * The avatar each of these MyBB rows had, where it had one.
+     *
+     * @param  array<int, int>  $uids
+     * @return array<int, string> uid => avatar
+     */
+    public function avatarsOf(array $uids): array
+    {
+        return $this->table('users')->whereIn('uid', $uids)->where('avatar', '!=', '')
+            ->pluck('avatar', 'uid')->map(fn ($avatar) => (string) $avatar)->all();
+    }
+
     public function postCount(): int
     {
         return $this->table('posts')->count();
