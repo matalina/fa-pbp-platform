@@ -90,12 +90,15 @@ const small =
                     v-if="c.author.avatar"
                     :src="c.author.avatar"
                     alt=""
-                    class="aspect-[2/3] w-12 flex-none rounded bg-chip object-cover"
+                    width="48"
+                    height="72"
+                    class="aspect-[2/3] w-12 flex-none self-start rounded bg-chip object-contain"
+                    loading="lazy"
                 />
                 <span
                     v-else
                     aria-hidden="true"
-                    class="flex aspect-[2/3] w-12 flex-none items-center justify-center rounded bg-chip font-display font-bold text-subtle"
+                    class="flex aspect-[2/3] w-12 flex-none items-center justify-center self-start rounded bg-chip font-display font-bold text-subtle"
                     >{{ c.author.initials }}</span
                 >
                 <div class="flex min-w-0 flex-1 flex-col gap-1.5">
