@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // The block editor's Unsplash photo picker. Off until there is a key
+    // (and an admin turns it on in site settings); the key stays on the server.
+    'unsplash' => [
+        'access_key' => env('UNSPLASH_ACCESS_KEY'),
+    ],
+
 ];

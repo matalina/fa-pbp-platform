@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $user_id
- * @property string $key forum:{id}, thread:{id} or post:{id}; for private messages pm:0 (a new conversation), conversation:{id} (a reply) or message:{id} (an edit)
+ * @property string $key forum:{id}, thread:{id} or post:{id}; for private messages pm:0 (a new conversation), conversation:{id} (a reply) or message:{id} (an edit); block-editor pages wiki:{id} (wiki:0 a new page) and bio:{characterId}
  * @property string|null $subject
  * @property string $message
  * @property string|null $identity
@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  */
 class Draft extends Model
 {
-    public const KEY_PATTERN = '/^(forum|thread|post|pm|conversation|message):\d{1,10}$/';
+    public const KEY_PATTERN = '/^(forum|thread|post|pm|conversation|message|wiki|bio):\d{1,10}$/';
 
     protected $fillable = ['user_id', 'key', 'subject', 'message', 'identity'];
 

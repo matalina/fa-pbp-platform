@@ -5,6 +5,7 @@ namespace App\Forums;
 use App\Actions\Accounts\DeleteMember;
 use App\Models\Character;
 use App\Models\User;
+use App\Models\WikiPage;
 
 /**
  * How a post or thread shows who made it: the character it was posted as,
@@ -57,6 +58,27 @@ class Identity
             'url' => $character !== null
                 ? $character->url()
                 : ($user !== null && ! $user->isDeletedMember() ? $user->profileUrl() : null),
+        ];
+    }
+
+    /**
+     * A post written as a past life: the past life's name and avatar,
+     * linked to its wiki page, noted as an earlier life of the character
+     * (whose speech colours it uses).
+     *
+     * @return array{kind: string, name: string, initials: string, avatar: string|null, subtitle: string, characterId: int|null, url: string|null}
+     */
+    public static function pastLifeCard(WikiPage $page, Character $character): array
+    {
+        return [
+            'kind' => 'past-life',
+            'name' => $page->title,
+            'initials' => self::initials($page->title),
+            'avatar' => self::avatarUrl($page->past_life_avatar),
+            'subtitle' => "Past life of {$character->name}",
+            'characterId' => $character->id,
+            'url' => $page->url(),
+            'pastLifeOf' => ['name' => $character->name, 'url' => $character->url()],
         ];
     }
 

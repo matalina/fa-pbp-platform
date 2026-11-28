@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Appearance;
 use App\Support\SiteSettings;
 use App\Support\Timezones;
+use App\Wiki\Unsplash;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,16 +19,18 @@ use Inertia\Response;
  */
 class SiteSettingsController extends Controller
 {
-    public function edit(SiteSettings $settings): Response
+    public function edit(SiteSettings $settings, Unsplash $unsplash): Response
     {
         return Inertia::render('admin/Settings', [
             'settings' => [
                 'game_year' => $settings->gameYear(),
                 'appearance' => $settings->defaultAppearance(),
                 'timezone' => $settings->defaultTimezone(),
+                'unsplash_enabled' => (bool) $settings->get(Unsplash::SETTING, false),
             ],
             'yearRange' => [SiteSettings::MIN_GAME_YEAR, SiteSettings::MAX_GAME_YEAR],
             'timezones' => Timezones::grouped(),
+            'unsplashHasKey' => $unsplash->hasKey(),
         ]);
     }
 
@@ -37,11 +40,13 @@ class SiteSettingsController extends Controller
             'game_year' => ['required', 'integer', 'between:'.SiteSettings::MIN_GAME_YEAR.','.SiteSettings::MAX_GAME_YEAR],
             'appearance' => ['required', Rule::in(Appearance::SITE_DEFAULTS)],
             'timezone' => ['required', 'timezone:all'],
+            'unsplash_enabled' => ['nullable', 'boolean'],
         ], [], ['game_year' => 'in-game year']);
 
         $settings->set('game_year', (int) $validated['game_year']);
         $settings->set('appearance', $validated['appearance']);
         $settings->set('timezone', $validated['timezone']);
+        $settings->set(Unsplash::SETTING, (bool) ($validated['unsplash_enabled'] ?? false));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Site settings saved.']);
 

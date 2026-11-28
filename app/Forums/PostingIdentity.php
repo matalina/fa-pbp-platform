@@ -8,6 +8,7 @@ use App\Models\Forum;
 use App\Models\Post;
 use App\Models\Thread;
 use App\Models\User;
+use App\Models\WikiPage;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -26,10 +27,75 @@ class PostingIdentity
     /**
      * @return list<array{value: string, label: string, shared: bool, light?: string|null, dark?: string|null}>
      */
-    public function options(User $user, bool $includeShared = true): array
+    public function options(User $user, bool $includeShared = true, ?Forum $forum = null): array
     {
         $characters = $this->characters($user, $includeShared);
 
+        return [...$this->baseOptions($user, $characters), ...($forum?->allows_past_lives ? $this->pastLifeOptions($user) : [])];
+    }
+
+    /**
+     * Past lives the member may post as: those linked to their own
+     * approved characters (never shared ones), in the Past Lives forum only.
+     *
+     * @return array<int, array{value: string, label: string, shared: bool, light: string|null, dark: string|null, characterId: int}>
+     */
+    public function pastLifeOptions(User $user): array
+    {
+        $characters = $this->characters($user, false)->keyBy('id');
+
+        if ($characters->isEmpty()) {
+            return [];
+        }
+
+        return WikiPage::query()->published()->where('is_past_life', true)
+            ->whereIn('past_life_of_id', $characters->keys())->orderBy('title')->get(['id', 'title', 'past_life_of_id'])
+            ->map(function (WikiPage $page) use ($characters) {
+                $character = $characters[$page->past_life_of_id];
+
+                return [
+                    'value' => self::pastLifeValue($page->id),
+                    'label' => "{$page->title} (past life of {$character->name})",
+                    'shared' => false,
+                    'light' => $character->speech_color_light,
+                    'dark' => $character->speech_color_dark,
+                    'characterId' => $character->id,
+                ];
+            })->values()->all();
+    }
+
+    /**
+     * Who a new post in this forum is made as, and the past life if it is
+     * one: a post written as a past life belongs to its character.
+     *
+     * @return array{0: Character|null, 1: int|null}
+     *
+     * @throws ValidationException
+     */
+    public function resolveForForum(User $user, string $value, Forum $forum, ?int $pastLifeId = null): array
+    {
+        if (str_starts_with($value, 'pastlife:')) {
+            $page = WikiPage::query()->published()->where('is_past_life', true)->find((int) substr($value, 9));
+            $character = $page?->past_life_of_id ? $this->characters($user, false)->firstWhere('id', $page->past_life_of_id) : null;
+
+            if ($page === null || $character === null) {
+                throw ValidationException::withMessages(['identity' => 'You can’t post as that past life.']);
+            }
+
+            return [$character, $this->checkPastLife($forum, $character, $page->id)];
+        }
+
+        $character = $this->resolve($user, $value);
+
+        return [$character, $this->checkPastLife($forum, $character, $pastLifeId)];
+    }
+
+    /**
+     * @param  Collection<int, Character>  $characters
+     * @return list<array{value: string, label: string, shared: bool, light?: string|null, dark?: string|null}>
+     */
+    private function baseOptions(User $user, Collection $characters): array
+    {
         return [
             ['value' => self::ACCOUNT, 'label' => "{$user->name} (account)", 'shared' => false],
             ...$characters->map(fn (Character $character) => [
@@ -107,8 +173,7 @@ class PostingIdentity
 
     /**
      * Past lives belong to a character and can only be picked in forums
-     * that allow them (the Past Lives forum). They become wiki pages in the
-     * wiki phase; until then nothing can be picked, but the rule holds.
+     * that allow them (the Past Lives forum), by that character's owner.
      *
      * @throws ValidationException
      */
@@ -124,8 +189,19 @@ class PostingIdentity
             ]);
         }
 
-        // The wiki phase checks the past life belongs to this character.
-        throw ValidationException::withMessages(['past_life_id' => 'Past lives arrive with the wiki.']);
+        $linked = WikiPage::query()->published()->where('is_past_life', true)
+            ->whereKey($pastLifeId)->where('past_life_of_id', $character->id)->exists();
+
+        if (! $linked || $character->is_shared) {
+            throw ValidationException::withMessages(['past_life_id' => 'That past life isn’t one of this character’s.']);
+        }
+
+        return $pastLifeId;
+    }
+
+    public static function pastLifeValue(int $pageId): string
+    {
+        return "pastlife:{$pageId}";
     }
 
     public static function characterValue(int $id): string

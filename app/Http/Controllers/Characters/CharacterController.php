@@ -14,6 +14,9 @@ use App\Http\Requests\CharacterProfileRequest;
 use App\Models\Character;
 use App\Models\CharacterEvent;
 use App\Models\ProfileOption;
+use App\Models\WikiPage;
+use App\Wiki\WikiPresenter;
+use App\Wiki\WikiRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,7 +72,7 @@ class CharacterController extends Controller
         ]);
     }
 
-    public function show(Request $request, StoryList $story, Character $character, ?string $slug = null): Response|RedirectResponse
+    public function show(Request $request, StoryList $story, WikiRenderer $renderer, WikiPresenter $wiki, Character $character, ?string $slug = null): Response|RedirectResponse
     {
         abort_unless(Gate::allows('view', $character), 404);
 
@@ -78,12 +81,23 @@ class CharacterController extends Controller
         }
 
         $user = $request->user();
+        $curator = $user !== null && Gate::allows('update', $character);
+        $bio = $character->bio_page_id ? WikiPage::query()->find($character->bio_page_id) : null;
 
         return Inertia::render('characters/Show', [
             'character' => $this->presenter->profile($character, $user),
+            'bio' => $bio && trim($bio->content) !== '' ? [
+                'html' => $renderer->render($bio->content, extract: false)['html'],
+                'updatedAt' => $bio->updated_at?->toIso8601String(),
+                'historyUrl' => "/characters/{$character->id}/bio/history",
+            ] : null,
+            'pastLives' => $wiki->pastLives($character),
+            'legacyWiki' => $character->legacy_wiki_slug ? '/wiki/'.$character->legacy_wiki_slug : null,
             'tab' => $request->query('tab') === 'story' ? 'story' : 'profile',
-            'story' => fn () => $story->threads($user, fn (Builder $q) => $q->where('posts.character_id', $character->id)),
+            'story' => fn () => $story->forCharacter($user, $character, $curator),
             'can' => [
+                'curate' => $curator,
+                'editBio' => $curator && $character->status !== CharacterStatus::Rejected,
                 'edit' => $user !== null && Gate::allows('update', $character),
                 'submit' => $user !== null && Gate::allows('submit', $character),
                 'retire' => $user !== null && Gate::allows('retire', $character),

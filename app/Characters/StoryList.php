@@ -4,6 +4,8 @@ namespace App\Characters;
 
 use App\Forums\ForumAccess;
 use App\Forums\ThreadVisibility;
+use App\Models\Character;
+use App\Models\CharacterThread;
 use App\Models\Post;
 use App\Models\Thread;
 use App\Models\User;
@@ -17,6 +19,69 @@ use Illuminate\Support\Collection;
 class StoryList
 {
     public function __construct(private ForumAccess $access, private ThreadVisibility $visibility) {}
+
+    /**
+     * A character's Story: the threads it posted in, adjusted by its owner
+     * or staff. Added threads join it in story order; hidden ones leave it.
+     * Whoever may adjust the list ($curator) still sees hidden threads,
+     * marked, so they can be put back.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forCharacter(?User $viewer, Character $character, bool $curator = false): array
+    {
+        $rows = $this->threads($viewer, fn (Builder $q) => $q->where('posts.character_id', $character->id));
+        $changes = CharacterThread::query()->where('character_id', $character->id)->get()->keyBy('thread_id');
+
+        if ($changes->isEmpty()) {
+            return array_map(fn (array $row) => [...$row, 'curation' => null], $rows);
+        }
+
+        $out = [];
+
+        foreach ($rows as $row) {
+            $change = $changes->get($row['id']);
+
+            if ($change?->action === CharacterThread::HIDDEN) {
+                if ($curator) {
+                    $out[] = [...$row, 'curation' => CharacterThread::HIDDEN];
+                }
+
+                continue;
+            }
+
+            $out[] = [...$row, 'curation' => null];
+        }
+
+        $posted = array_column($rows, 'id');
+        $added = $changes->where('action', CharacterThread::ADDED)->keys()->diff($posted);
+
+        if ($added->isNotEmpty()) {
+            $threads = $this->visibility->limitThreads(Thread::query(), $viewer)
+                ->whereIn('threads.id', $added)
+                ->whereIn('threads.forum_id', $this->access->visibleIds($viewer))
+                ->whereNull('moved_to_id')
+                ->get(['id', 'forum_id', 'subject', 'created_at', 'last_post_at', 'replies']);
+
+            foreach ($threads as $thread) {
+                $forum = $this->access->find($thread->forum_id);
+                $out[] = [
+                    'id' => $thread->id,
+                    'subject' => $thread->subject,
+                    'url' => $thread->url(),
+                    'forum' => $forum ? ['name' => $forum->name, 'url' => $forum->url()] : null,
+                    'firstAt' => $thread->created_at?->toIso8601String(),
+                    'lastAt' => $thread->last_post_at?->toIso8601String(),
+                    'posts' => 0,
+                    'curation' => CharacterThread::ADDED,
+                ];
+            }
+        }
+
+        usort($out, fn (array $a, array $b) => strcmp((string) $a['firstAt'], (string) $b['firstAt']));
+
+        return $out;
+    }
 
     /**
      * @param  callable(Builder<Post>): mixed  $scope  narrows the posts (by character or account)

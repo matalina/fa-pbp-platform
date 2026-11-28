@@ -37,7 +37,7 @@ class PostCards
         $staff = $forum !== null && $this->access->moderatesForum($user, $forum);
 
         $shown = $adult ? $posts : $posts->reject(fn (Post $post) => $post->is_nsfw)->values();
-        $shown->loadMissing(['user', 'character.owner', 'uploads', 'editor']);
+        $shown->loadMissing(['user', 'character.owner', 'uploads', 'editor', 'pastLife']);
         $shown->loadCount('revisions');
         $html = $this->formatter->renderPosts($shown);
 
@@ -66,7 +66,9 @@ class PostCards
                 'editedAt' => $post->edited_at?->toIso8601String(),
                 'html' => $html[$post->id],
                 'signatureHtml' => $signature ? $this->formatter->renderText($signature, $post->character_id, $post->character?->name) : null,
-                'author' => Identity::card($post->user, $post->character, $post->author_name),
+                'author' => $post->pastLife !== null && $post->character !== null
+                    ? Identity::pastLifeCard($post->pastLife, $post->character)
+                    : Identity::card($post->user, $post->character, $post->author_name),
                 // Shared characters are posted by many logins; staff see which one.
                 'postedBy' => $staff && $post->character_id !== null && $post->character?->user_id !== $post->user_id
                     ? Identity::accountName($post->user)
@@ -87,7 +89,7 @@ class PostCards
                     'historyUrl' => $post->revisions_count > 0 ? "/forums/p/{$post->id}/history" : null,
                 ],
                 'canToggleNsfw' => $mine || ($staff && $user?->isApproved()),
-                'identity' => PostingIdentity::valueFor($post->character_id),
+                'identity' => $post->past_life_id !== null ? PostingIdentity::pastLifeValue($post->past_life_id) : PostingIdentity::valueFor($post->character_id),
                 // For quoting; quotes of NSFW posts are hidden from readers who can't see them.
                 'source' => $adult ? $post->message : $this->nsfwQuotes->stripFromSource($post->message),
                 'format' => $post->format,

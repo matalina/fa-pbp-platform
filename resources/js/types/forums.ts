@@ -60,6 +60,8 @@ export type IdentityOption = {
     shared: boolean;
     light?: string | null;
     dark?: string | null;
+    /** Past lives: the character whose colours they use. */
+    characterId?: number | null;
 };
 
 export type Draft = {
@@ -70,13 +72,15 @@ export type Draft = {
 };
 
 export type AuthorCard = {
-    kind: 'character' | 'account';
+    kind: 'character' | 'account' | 'past-life';
     name: string;
     initials: string;
     avatar: string | null;
     subtitle: string;
     characterId: number | null;
     url: string | null;
+    /** A post written as a past life: the character it was a life of. */
+    pastLifeOf?: { name: string; url: string };
 };
 
 export type PostCard = {

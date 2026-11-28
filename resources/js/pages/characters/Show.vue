@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import CharacterHistory from '@/components/characters/CharacterHistory.vue';
 import PageHead from '@/components/PageHead.vue';
@@ -13,9 +13,24 @@ import { STATUS_LABELS } from '@/types/characters';
 
 const props = defineProps<{
     character: CharacterProfile;
+    bio: { html: string; updatedAt: string | null; historyUrl: string } | null;
+    pastLives: {
+        id: number;
+        title: string;
+        url: string;
+        avatar: string | null;
+        age: string | null;
+    }[];
+    legacyWiki: string | null;
     tab: 'profile' | 'story';
-    story: StoryThread[];
-    can: { edit: boolean; submit: boolean; retire: boolean };
+    story: (StoryThread & { curation: 'added' | 'hidden' | null })[];
+    can: {
+        edit: boolean;
+        submit: boolean;
+        retire: boolean;
+        curate: boolean;
+        editBio: boolean;
+    };
     history: HistoryEvent[] | null;
     decision: { note: string | null } | null;
 }>();
@@ -27,6 +42,33 @@ const newestFirst = ref(false);
 const threads = computed(() =>
     newestFirst.value ? [...props.story].reverse() : props.story,
 );
+const storyCount = computed(
+    () => props.story.filter((t) => t.curation !== 'hidden').length,
+);
+
+// Adjusting the Story list (owner and staff).
+const addForm = useForm({ thread: '' });
+
+function addThread(): void {
+    addForm.post(`/characters/${props.character.id}/story`, {
+        preserveScroll: true,
+        onSuccess: () => addForm.reset(),
+    });
+}
+
+function hideThread(id: number): void {
+    router.post(
+        `/characters/${props.character.id}/story/${id}/hide`,
+        {},
+        { preserveScroll: true },
+    );
+}
+
+function undoThread(id: number): void {
+    router.delete(`/characters/${props.character.id}/story/${id}`, {
+        preserveScroll: true,
+    });
+}
 
 function show(next: 'profile' | 'story'): void {
     tab.value = next;
@@ -218,7 +260,7 @@ const tabClass = (active: boolean) => [
                     :class="tabClass(tab === 'story')"
                     @click="show('story')"
                 >
-                    Story ({{ story.length }})
+                    Story ({{ storyCount }})
                 </button>
             </div>
         </section>
@@ -317,24 +359,83 @@ const tabClass = (active: boolean) => [
                         {{ character.channelerLevel ?? 'not set' }}
                     </p>
                 </div>
+
+                <div v-if="pastLives.length" :class="panel">
+                    <h2 :class="panelHeading">Past lives</h2>
+                    <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+                        <li
+                            v-for="life in pastLives"
+                            :key="life.id"
+                            class="flex items-center gap-3"
+                        >
+                            <img
+                                v-if="life.avatar"
+                                :src="life.avatar"
+                                alt=""
+                                class="aspect-[2/3] w-10 flex-none rounded bg-chip object-cover"
+                            />
+                            <span
+                                v-else
+                                aria-hidden="true"
+                                class="flex aspect-[2/3] w-10 flex-none items-center justify-center rounded bg-chip font-display text-sm font-bold text-subtle"
+                                >{{ life.title.slice(0, 1) }}</span
+                            >
+                            <span class="flex min-w-0 flex-col">
+                                <Link :href="life.url" class="font-semibold">{{
+                                    life.title
+                                }}</Link>
+                                <span
+                                    v-if="life.age"
+                                    class="text-[12px] text-subtle"
+                                    >{{ life.age }}</span
+                                >
+                            </span>
+                        </li>
+                    </ul>
+                </div>
             </aside>
 
             <article
                 class="flex min-w-0 flex-[999_1_520px] flex-col gap-5 rounded border border-line bg-surface p-5 sm:px-7 sm:py-6"
             >
-                <h2 class="fa-heading m-0 text-[28px]">Biography</h2>
-                <p class="m-0 text-[17px] leading-[1.7] text-subtle">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="fa-heading m-0 text-[28px]">Biography</h2>
+                    <div class="flex flex-wrap gap-3 text-[13px]">
+                        <Link
+                            v-if="can.editBio"
+                            :href="`/characters/${character.id}/bio/edit`"
+                            class="font-semibold no-underline"
+                            >{{ bio ? 'Edit bio' : 'Write a bio' }}</Link
+                        >
+                        <Link
+                            v-if="bio"
+                            :href="bio.historyUrl"
+                            class="font-semibold no-underline"
+                            >History</Link
+                        >
+                    </div>
+                </div>
+                <!-- eslint-disable-next-line vue/no-v-html -- cleaned and rendered on the server -->
+                <div v-if="bio" class="fa-wiki" v-html="bio.html" />
+                <p v-else class="m-0 text-[17px] leading-[1.7] text-subtle">
+                    {{ character.firstName }} has no bio page yet.
+                </p>
+                <p
+                    v-if="character.bioThread || legacyWiki"
+                    class="m-0 text-[13px] text-subtle"
+                >
+                    From the old site:
                     <template v-if="character.bioThread">
-                        Bio pages arrive with the wiki. Until then,
-                        {{ character.firstName }}’s story so far is in
+                        bio thread
                         <Link :href="character.bioThread.url">{{
                             character.bioThread.subject
-                        }}</Link
-                        >.
+                        }}</Link></template
+                    ><template v-if="character.bioThread && legacyWiki">
+                        ·
                     </template>
-                    <template v-else>
-                        Bio pages arrive with the wiki.
-                    </template>
+                    <template v-if="legacyWiki"
+                        >wiki page {{ legacyWiki }} (now leads here)</template
+                    >
                 </p>
                 <div
                     v-if="character.physical || character.psychological"
@@ -449,7 +550,10 @@ const tabClass = (active: boolean) => [
                 <li
                     v-for="(thread, i) in threads"
                     :key="thread.id"
-                    class="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line px-4 py-3.5 first:border-t-0 sm:px-5"
+                    :class="[
+                        'flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line px-4 py-3.5 first:border-t-0 sm:px-5',
+                        thread.curation === 'hidden' ? 'opacity-60' : '',
+                    ]"
                 >
                     <span class="w-8 font-mono text-[13px] text-subtle">{{
                         String(newestFirst ? story.length - i : i + 1).padStart(
@@ -475,12 +579,79 @@ const tabClass = (active: boolean) => [
                             >– {{ formatDate(thread.lastAt) }}</template
                         >
                     </span>
+                    <span
+                        v-if="thread.curation"
+                        class="rounded-xs bg-chip px-2 py-0.5 text-[11px] font-bold tracking-[0.06em] uppercase"
+                        >{{
+                            thread.curation === 'added'
+                                ? 'Added'
+                                : 'Hidden from the Story'
+                        }}</span
+                    >
+                    <span v-if="can.curate" class="flex gap-1">
+                        <button
+                            v-if="thread.curation === null"
+                            type="button"
+                            class="min-h-9 rounded px-2 text-[13px] font-semibold text-link"
+                            :aria-label="`Hide ${thread.subject} from the Story`"
+                            @click="hideThread(thread.id)"
+                        >
+                            Hide
+                        </button>
+                        <button
+                            v-else
+                            type="button"
+                            class="min-h-9 rounded px-2 text-[13px] font-semibold text-link"
+                            @click="undoThread(thread.id)"
+                        >
+                            {{
+                                thread.curation === 'added'
+                                    ? 'Take off'
+                                    : 'Show again'
+                            }}
+                        </button>
+                    </span>
                 </li>
             </ol>
             <span v-if="story.length" class="text-[13px] text-subtle"
                 >Each thread links to {{ character.firstName }}’s first post in
                 it.</span
             >
+            <form
+                v-if="can.curate"
+                class="flex flex-col gap-2 rounded border border-line bg-surface p-4"
+                @submit.prevent="addThread"
+            >
+                <label for="add-thread" class="text-[13px] font-semibold"
+                    >Add a thread {{ character.firstName }} took part in without
+                    posting as themselves</label
+                >
+                <div class="flex flex-wrap gap-2">
+                    <input
+                        id="add-thread"
+                        v-model="addForm.thread"
+                        placeholder="Thread address or number"
+                        class="min-h-11 min-w-0 flex-[1_1_260px] rounded border border-line bg-ground px-3 text-[15px] text-ink"
+                    />
+                    <button
+                        type="submit"
+                        :disabled="addForm.processing"
+                        class="min-h-11 rounded bg-action px-4 text-sm font-semibold text-white"
+                    >
+                        Add
+                    </button>
+                </div>
+                <p
+                    v-if="addForm.errors.thread"
+                    class="m-0 text-sm text-destructive"
+                >
+                    {{ addForm.errors.thread }}
+                </p>
+                <p class="m-0 text-[13px] text-subtle">
+                    Adding or hiding changes only this list and its story order:
+                    the posts and threads stay as they are.
+                </p>
+            </form>
         </section>
 
         <CharacterHistory v-if="history" :events="history" />

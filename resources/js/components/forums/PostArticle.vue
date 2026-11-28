@@ -144,7 +144,15 @@ const action =
                 class="font-display text-[22px] font-bold tracking-[0.02em] break-words uppercase"
                 >{{ post.author.name }}</span
             >
-            <span class="text-xs text-subtle">{{ post.author.subtitle }}</span>
+            <span v-if="post.author.pastLifeOf" class="text-xs text-subtle"
+                >Past life of
+                <a :href="post.author.pastLifeOf.url">{{
+                    post.author.pastLifeOf.name
+                }}</a></span
+            >
+            <span v-else class="text-xs text-subtle">{{
+                post.author.subtitle
+            }}</span>
             <span v-if="post.postedBy" class="text-xs text-subtle"
                 >Posted by {{ post.postedBy }}</span
             >

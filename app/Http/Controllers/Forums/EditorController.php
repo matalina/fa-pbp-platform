@@ -7,12 +7,15 @@ use App\Formatting\Formatter;
 use App\Formatting\FormatterConfig;
 use App\Formatting\PostFormatter;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Wiki\WikiEditController;
 use App\Mentions\Mentions;
 use App\Models\Character;
 use App\Models\Conversation;
 use App\Models\Draft;
 use App\Models\Post;
 use App\Models\Thread;
+use App\Models\WikiPage;
+use App\Wiki\WikiHtml;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,8 +73,9 @@ class EditorController extends Controller
     {
         $data = $request->validate([
             'key' => ['required', 'string', 'regex:'.Draft::KEY_PATTERN],
-            'subject' => ['nullable', 'string', 'max:120'],
-            'message' => ['present', 'nullable', 'string', 'max:'.PostingController::MAX_MESSAGE],
+            'subject' => ['nullable', 'string', 'max:200'],
+            // Block-editor pages are longer than posts.
+            'message' => ['present', 'nullable', 'string', 'max:'.(preg_match('/^(wiki|bio):/', (string) $request->input('key')) ? WikiEditController::MAX_CONTENT : PostingController::MAX_MESSAGE)],
             'identity' => ['nullable', 'string', 'max:40'],
         ]);
 
@@ -113,6 +117,8 @@ class EditorController extends Controller
                     'pm' => ['New private message', '/messages/new'],
                     'conversation' => ['Message in '.(Conversation::query()->whereKey((int) $id)->value('subject') ?? 'a conversation'), "/messages/{$id}/last"],
                     'message' => ['Edit of a private message', "/messages/m/{$id}"],
+                    'wiki' => $id === '0' ? ['New wiki page', '/wiki/new'] : ['Edit of '.(WikiPage::query()->whereKey((int) $id)->value('title') ?? 'a wiki page'), '/wiki/'.(WikiPage::query()->whereKey((int) $id)->value('slug') ?? '').'/edit'],
+                    'bio' => ['Bio of '.(Character::query()->whereKey((int) $id)->value('name') ?? 'a character'), "/characters/{$id}/bio/edit"],
                     default => ['Edit of a post', "/forums/p/{$id}"],
                 };
 
@@ -121,7 +127,7 @@ class EditorController extends Controller
                     'where' => $where,
                     'url' => $url,
                     'subject' => $draft->subject,
-                    'excerpt' => mb_strimwidth($draft->message, 0, 200, '…'),
+                    'excerpt' => mb_strimwidth(in_array($kind, ['wiki', 'bio'], true) ? WikiHtml::plainText($draft->message) : $draft->message, 0, 200, '…'),
                     'savedAt' => $draft->updated_at?->toIso8601String(),
                 ];
             })->all(),

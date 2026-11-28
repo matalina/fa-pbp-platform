@@ -436,3 +436,320 @@
     border-left: 4px solid var(--fa-brand);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
 }
+
+/*
+ * Block-editor pages (wiki, bio and site pages): the blocks take the
+ * theme's fonts, colours and spacing, never their own. The editor
+ * (.fa-wiki.ProseMirror) uses the same rules, so what you write is what
+ * readers see.
+ */
+@layer components {
+    .fa-wiki {
+        overflow-wrap: anywhere;
+        font-size: 17px;
+        line-height: 1.75;
+    }
+
+    .fa-wiki > * + *,
+    .fa-wiki [data-type='column'] > * + *,
+    .fa-wiki .wiki-column > * + *,
+    .fa-wiki .wiki-callout > * + *,
+    .fa-wiki blockquote > * + * {
+        margin-top: 1em;
+    }
+
+    .fa-wiki p,
+    .fa-wiki ul,
+    .fa-wiki ol,
+    .fa-wiki figure,
+    .fa-wiki blockquote,
+    .fa-wiki pre {
+        margin-bottom: 0;
+    }
+
+    .fa-wiki h2 {
+        margin-top: 1.4em;
+        border-bottom: 1px solid var(--fa-line);
+        padding-bottom: 6px;
+        font-family: var(--font-display);
+        font-size: 32px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        scroll-margin-top: 16px;
+    }
+
+    .fa-wiki h3 {
+        margin-top: 1.2em;
+        font-family: var(--font-display);
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        scroll-margin-top: 16px;
+    }
+
+    .fa-wiki h4 {
+        margin-top: 1em;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    .fa-wiki ul,
+    .fa-wiki ol {
+        padding-left: 1.6em;
+    }
+
+    .fa-wiki ul {
+        list-style: disc;
+    }
+
+    .fa-wiki ol {
+        list-style: decimal;
+    }
+
+    .fa-wiki li > p {
+        margin: 0;
+    }
+
+    .fa-wiki a {
+        color: var(--fa-link);
+    }
+
+    .fa-wiki a:hover {
+        color: var(--fa-link-hover);
+    }
+
+    .fa-wiki a.wiki-missing {
+        color: var(--fa-danger);
+        text-decoration-style: dashed;
+    }
+
+    .fa-wiki blockquote {
+        border-left: 3px solid var(--fa-brand);
+        background: var(--fa-chip);
+        padding: 0.8em 1.1em;
+        font-size: 0.95em;
+    }
+
+    .fa-wiki hr {
+        margin: 1.6em 0;
+        border: 0;
+        border-top: 1px solid var(--fa-line);
+    }
+
+    .fa-wiki code {
+        font-family: var(--font-mono);
+        font-size: 0.9em;
+    }
+
+    .fa-wiki pre {
+        overflow-x: auto;
+        border-radius: 4px;
+        background: var(--fa-chip);
+        padding: 0.8em 1em;
+    }
+
+    .fa-wiki img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border-radius: 4px;
+    }
+
+    .fa-wiki figure[data-type='image'],
+    .fa-wiki .wiki-image {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .fa-wiki figcaption {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--fa-muted);
+    }
+
+    .fa-wiki .wiki-credit a {
+        color: var(--fa-muted);
+    }
+
+    .fa-wiki [data-type='gallery'],
+    .fa-wiki .wiki-gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 6px;
+    }
+
+    .fa-wiki .wiki-gallery img,
+    .fa-wiki [data-type='gallery'] img {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+    }
+
+    .fa-wiki [data-type='columns'],
+    .fa-wiki .wiki-columns {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        align-items: start;
+    }
+
+    .fa-wiki .wiki-callout,
+    .fa-wiki aside[data-type='callout'] {
+        display: flex;
+        flex-direction: column;
+        border-left: 4px solid var(--fa-brand);
+        border-radius: 0 4px 4px 0;
+        background: var(--fa-surface-2, var(--fa-chip));
+        padding: 16px 18px;
+        font-size: 16px;
+    }
+
+    .fa-wiki .wiki-callout-label {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--fa-link);
+    }
+
+    .fa-wiki .wiki-facts {
+        border: 1px solid var(--fa-line);
+        border-top: 4px solid var(--fa-brand);
+        border-radius: 4px;
+        background: var(--fa-surface);
+        padding: 14px 16px;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    @media (min-width: 900px) {
+        .fa-wiki .wiki-facts {
+            float: right;
+            width: 300px;
+            margin: 0 0 16px 24px;
+        }
+    }
+
+    .fa-wiki .wiki-facts-title {
+        font-family: var(--font-display);
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .fa-wiki .wiki-facts dl,
+    .wiki-facts-list {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px 14px;
+        margin: 0;
+    }
+
+    .fa-wiki .wiki-facts dt,
+    .wiki-facts-list dt {
+        font-weight: 600;
+        color: var(--fa-muted);
+    }
+
+    .fa-wiki .wiki-facts dd,
+    .wiki-facts-list dd {
+        margin: 0;
+    }
+
+    .fa-wiki .wiki-cover img,
+    .fa-wiki [data-type='cover'] img {
+        width: 100%;
+        max-height: 420px;
+        object-fit: cover;
+    }
+
+    .fa-wiki .wiki-table {
+        overflow-x: auto;
+    }
+
+    .fa-wiki table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+    }
+
+    .fa-wiki th,
+    .fa-wiki td {
+        border: 1px solid var(--fa-line);
+        padding: 6px 10px;
+        vertical-align: top;
+        text-align: left;
+    }
+
+    .fa-wiki th {
+        background: var(--fa-chip);
+        font-weight: 600;
+    }
+
+    .fa-wiki th > p,
+    .fa-wiki td > p {
+        margin: 0;
+    }
+
+    .fa-wiki .wiki-html {
+        display: flow-root;
+    }
+
+    .fa-wiki::after {
+        display: table;
+        clear: both;
+        content: '';
+    }
+
+    /* The editor */
+    .fa-wiki.ProseMirror {
+        min-height: 420px;
+        outline: none;
+    }
+
+    .fa-wiki.ProseMirror p.is-empty:first-child::before,
+    .fa-wiki.ProseMirror .is-empty::before {
+        float: left;
+        height: 0;
+        pointer-events: none;
+        content: attr(data-placeholder);
+        color: var(--fa-muted);
+    }
+
+    .fa-wiki.ProseMirror [data-type='column'] {
+        min-height: 3em;
+        border: 1px dashed var(--fa-line);
+        border-radius: 4px;
+        padding: 8px 10px;
+    }
+
+    .fa-wiki.ProseMirror .selectedCell {
+        background: var(--fa-chip);
+    }
+
+    .fa-wiki.ProseMirror .ProseMirror-selectednode {
+        outline: 2px solid var(--fa-link);
+        outline-offset: 2px;
+    }
+
+    .wiki-drag-handle {
+        display: flex;
+        width: 20px;
+        height: 28px;
+        cursor: grab;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        color: var(--fa-muted);
+    }
+
+    .wiki-drag-handle:hover {
+        background: var(--fa-chip);
+    }
+}

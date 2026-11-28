@@ -115,7 +115,7 @@ class ThreadController extends Controller
                 'total' => $posts->total(),
             ],
             'reply' => $canReply && $user !== null ? [
-                'identities' => $identities->options($user),
+                'identities' => $identities->options($user, forum: $forum),
                 'default' => $identities->default($user, $forum, $model),
                 'draft' => Draft::forPage($user, "thread:{$model->id}"),
                 'allowsNsfw' => true,

@@ -11,7 +11,9 @@ defineProps<{
         game_year: number;
         appearance: 'dark' | 'light' | 'system';
         timezone: string;
+        unsplash_enabled: boolean;
     };
+    unsplashHasKey: boolean;
     yearRange: [number, number];
     timezones: Record<string, string[]>;
 }>();
@@ -99,6 +101,30 @@ const modes = [
                     For visitors and members who haven't set their own.
                 </p>
                 <InputError :message="errors.timezone" />
+            </div>
+
+            <div class="grid gap-2">
+                <input type="hidden" name="unsplash_enabled" value="0" />
+                <label
+                    class="flex min-h-11 items-center gap-3 text-sm font-semibold"
+                >
+                    <input
+                        type="checkbox"
+                        name="unsplash_enabled"
+                        value="1"
+                        :checked="settings.unsplash_enabled"
+                        :disabled="!unsplashHasKey"
+                        class="size-4"
+                    />
+                    Unsplash photos in the image picker
+                </label>
+                <p class="text-sm text-subtle">
+                    {{
+                        unsplashHasKey
+                            ? 'Editors can search Unsplash’s free photos. They load from Unsplash’s servers, with a credit.'
+                            : 'Needs an Unsplash app key (UNSPLASH_ACCESS_KEY) in the server’s private settings first.'
+                    }}
+                </p>
             </div>
 
             <div>

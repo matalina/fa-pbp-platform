@@ -10,8 +10,13 @@ export function posterFor(
     value: string,
 ): { name: string; colours: Colours | null } {
     const option = options.find((o) => o.value === value);
-    const name = (option?.label ?? '').replace(/ \((account|shared)\)$/, '');
-    const id = value.startsWith('character:') ? Number(value.slice(10)) : 0;
+    const name = (option?.label ?? '').replace(
+        / \((account|shared|past life of [^)]*)\)$/,
+        '',
+    );
+    const id = value.startsWith('character:')
+        ? Number(value.slice(10))
+        : (option?.characterId ?? 0);
 
     return {
         name,

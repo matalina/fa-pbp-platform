@@ -42,7 +42,7 @@ class PostingController extends Controller
         return Inertia::render('forums/NewThread', [
             'forum' => ['id' => $model->id, 'name' => $model->name, 'url' => $model->url(), 'kind' => $model->kind->value],
             'breadcrumb' => [...$presenter->breadcrumb($model), ['id' => $model->id, 'name' => $model->name, 'url' => $model->url()]],
-            'identities' => $this->identities->options($user),
+            'identities' => $this->identities->options($user, forum: $model),
             'default' => $this->identities->default($user, $model),
             'draft' => Draft::forPage($user, "forum:{$model->id}"),
             'allowsNsfw' => true,
@@ -62,8 +62,7 @@ class PostingController extends Controller
             'precedes' => ['nullable', 'integer', 'exists:threads,id'],
         ]);
 
-        $as = $this->identities->resolve($request->user(), $data['identity']);
-        $pastLife = $this->identities->checkPastLife($model, $as, $data['past_life_id'] ?? null);
+        [$as, $pastLife] = $this->identities->resolveForForum($request->user(), $data['identity'], $model, $data['past_life_id'] ?? null);
         $links = array_filter(['follows' => $data['follows'] ?? null, 'precedes' => $data['precedes'] ?? null]);
         $others = Thread::query()->whereIn('id', $links)->get()->keyBy('id');
 
@@ -105,8 +104,7 @@ class PostingController extends Controller
             'past_life_id' => ['nullable', 'integer'],
         ]);
 
-        $as = $this->identities->resolve($request->user(), $data['identity']);
-        $pastLife = $this->identities->checkPastLife($forum, $as, $data['past_life_id'] ?? null);
+        [$as, $pastLife] = $this->identities->resolveForForum($request->user(), $data['identity'], $forum, $data['past_life_id'] ?? null);
 
         $post = $this->writer->reply($request->user(), $model, $data['message'], $as, [
             'past_life_id' => $pastLife,

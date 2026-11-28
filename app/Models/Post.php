@@ -119,6 +119,16 @@ class Post extends Model
     }
 
     /**
+     * The past life it was posted as (Past Lives forum only): a wiki page.
+     *
+     * @return BelongsTo<WikiPage, $this>
+     */
+    public function pastLife(): BelongsTo
+    {
+        return $this->belongsTo(WikiPage::class, 'past_life_id');
+    }
+
+    /**
      * Files attached to the post, from the shared uploads library.
      *
      * @return BelongsToMany<Upload, $this>
