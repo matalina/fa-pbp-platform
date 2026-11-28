@@ -1,0 +1,16 @@
+[Unit]
+Description=The First Age: Inertia server-side rendering (pages as HTML for search engines)
+After=network.target
+
+[Service]
+User=matalina
+Group=matalina
+WorkingDirectory=/home/matalina/projects/fa-pbp-platform
+# Renders pages on 127.0.0.1:13714. After a deploy: composer build:ssr,
+# then systemctl restart fa-ssr.
+ExecStart=/usr/bin/php artisan inertia:start-ssr
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
