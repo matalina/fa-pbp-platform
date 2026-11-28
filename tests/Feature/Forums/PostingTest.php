@@ -249,6 +249,8 @@ test('a new visit starts after 15 minutes away', function () {
 });
 
 test('a last-active time in the future doesn’t stop visits being tracked', function () {
+    // Frozen, so the request can't land in the next second.
+    $this->freezeSecond();
     $user = User::factory()->create(['last_active_at' => now()->addHours(6), 'last_visit_at' => now()->subYears(10), 'forums_read_at' => now()->subHour()]);
 
     $this->actingAs($user)->get('/forums');
