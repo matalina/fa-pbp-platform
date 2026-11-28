@@ -65,7 +65,19 @@ class Formatter
 
     private function parser(string $flavour): Parser
     {
-        return $this->parsers[$flavour] ??= $this->load($this->flavour($flavour))['parser'];
+        if (! isset($this->parsers[$flavour])) {
+            $parser = $this->load($this->flavour($flavour))['parser'];
+
+            if ($flavour === 'chat') {
+                foreach (FormatterConfig::CHAT_DISABLED as $tag) {
+                    $parser->disableTag($tag);
+                }
+            }
+
+            $this->parsers[$flavour] = $parser;
+        }
+
+        return $this->parsers[$flavour];
     }
 
     private function renderer(string $flavour): Renderer

@@ -55,6 +55,13 @@ class ModerationLog
             'thread.split' => 'Split posts into a new thread',
             'report.handle' => 'Handled a report',
             'moderators.update' => 'Changed forum moderators',
+            'chat.hide' => 'Hid a chat message',
+            'chat.restore' => 'Restored a chat message',
+            'chat.delete' => 'Deleted a chat message for good',
+            'chat.mute' => 'Muted someone in chat',
+            'chat.remove' => 'Removed someone from a chat channel',
+            'chat.lift' => 'Lifted a chat mute or removal',
+            'chat.trim' => 'Trimmed chat history',
             default => $action,
         };
     }

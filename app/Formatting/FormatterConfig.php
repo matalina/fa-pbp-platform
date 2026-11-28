@@ -25,7 +25,17 @@ class FormatterConfig
      */
     public const VERSION = 2;
 
-    public const FLAVOURS = ['mybb', 'mixed'];
+    public const FLAVOURS = ['mybb', 'mixed', 'chat'];
+
+    /**
+     * Chat is BBCode and Markdown for short messages: bold, italic, links,
+     * spoilers, colours, mentions and the character tags. Block layout,
+     * images, videos and files stay as typed (Formatter disables them).
+     */
+    public const CHAT_DISABLED = [
+        'IMG', 'VIDEO', 'YOUTUBE', 'LIST', 'LI', '*', 'QUOTE', 'HR', 'SIZE', 'ALIGN', 'FONT', 'PHP', 'CODE',
+        'ATTACHMENT', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+    ];
 
     /** MyBB's named sizes, plus point sizes 1 to 50 as MyBB allows. */
     private const SIZE = '/^(?:xx-small|x-small|small|medium|large|x-large|xx-large|[1-9]|[1-4][0-9]|50)$/i';
@@ -48,7 +58,7 @@ class FormatterConfig
 
         $configurator->plugins->load('Autolink');
 
-        if ($flavour === 'mixed') {
+        if ($flavour === 'mixed' || $flavour === 'chat') {
             $configurator->plugins->load('Litedown');
         }
 

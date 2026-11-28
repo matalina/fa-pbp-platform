@@ -19,6 +19,7 @@ enum NotificationKind: string
     case Account = 'account';
     case Queue = 'queue';
     case Report = 'report';
+    case Chat = 'chat';
 
     public function label(): string
     {
@@ -31,6 +32,7 @@ enum NotificationKind: string
             self::Account => 'Staff approve my account',
             self::Queue => 'Something is waiting in the approval queue',
             self::Report => 'A post is reported in a forum I moderate',
+            self::Chat => 'Someone @mentions me or one of my characters in chat',
         };
     }
 

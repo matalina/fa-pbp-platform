@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Chat\ChatNotifications;
 use App\Enums\NotificationKind;
 use App\Forums\Identity;
 use App\Forums\PostAudience;
@@ -61,7 +62,7 @@ class NotificationPresenter
             NotificationKind::Account => '/',
             NotificationKind::Queue => '/staff/approvals',
             NotificationKind::Report => '/moderation/reports',
-            NotificationKind::Message => is_string($notification->data['url'] ?? null) ? $notification->data['url'] : null,
+            NotificationKind::Message, NotificationKind::Chat => is_string($notification->data['url'] ?? null) ? $notification->data['url'] : null,
         };
     }
 
@@ -78,6 +79,8 @@ class NotificationPresenter
             NotificationKind::Report => $user->can('moderate-any'),
             // Still in the conversation, and not muted.
             NotificationKind::Message => app(MessageNotifications::class)->stillVisible($user, $notification),
+            // The message is still there and the member can still read its channel.
+            NotificationKind::Chat => app(ChatNotifications::class)->stillVisible($user, $notification),
             NotificationKind::Account => true,
         };
     }
@@ -113,8 +116,11 @@ class NotificationPresenter
             NotificationKind::Queue => $this->queueText($notification),
             NotificationKind::Report => ($data['message'] ?? false)
                 ? Identity::accountName($notification->actorUser).' reported a private message'
-                : Identity::accountName($notification->actorUser)." reported a post in {$thread}",
+                : (is_string($data['chat'] ?? null)
+                ? Identity::accountName($notification->actorUser).' reported a message in '.$data['chat'].' chat'
+                : Identity::accountName($notification->actorUser)." reported a post in {$thread}"),
             NotificationKind::Message => app(MessageNotifications::class)->text($notification, $this->conversation($notification)),
+            NotificationKind::Chat => app(ChatNotifications::class)->text($notification),
         };
 
         if ($notification->kind === NotificationKind::Character && is_string($data['note'] ?? null) && $data['note'] !== '') {

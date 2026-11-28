@@ -73,6 +73,12 @@ export function staffNav(
             title: 'Site',
             items: [
                 isAdmin && { title: 'Site settings', href: '/admin/settings' },
+                staff?.isStaff && {
+                    title: 'Chat channels',
+                    href: '/staff/chat',
+                },
+                staff?.isStaff && { title: 'FAbot', href: '/staff/chat/bot' },
+                isAdmin && { title: 'Chat trim', href: '/admin/chat-trim' },
                 staff?.isStaff && { title: 'Discord', href: '/staff/discord' },
                 staff?.isStaff && {
                     title: 'Search-engine bots',

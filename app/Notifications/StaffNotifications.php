@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Chat\ChatAccess;
 use App\Enums\ApprovalStatus;
 use App\Enums\CharacterStatus;
 use App\Enums\NotificationKind;
@@ -103,6 +104,12 @@ class StaffNotifications
             return;
         }
 
+        if ($report->chat_channel_id !== null) {
+            $this->reportedChat($report);
+
+            return;
+        }
+
         $access = app(ForumAccess::class);
         $forum = $report->forum_id ? $access->find($report->forum_id) : null;
 
@@ -128,6 +135,41 @@ class StaffNotifications
                     'post_id' => $report->post_id,
                     'thread_id' => $report->post?->thread_id,
                     'actor_user_id' => $report->reporter_id,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * A reported chat message goes to the channel's moderators: Staff,
+     * the moderate-chat permission, and groups moderating that channel.
+     */
+    private function reportedChat(Report $report): void
+    {
+        $access = app(ChatAccess::class);
+        $channel = $access->find((int) $report->chat_channel_id);
+
+        if ($channel === null) {
+            return;
+        }
+
+        $groupIds = DB::table('chat_channel_moderators')->where('channel_id', $channel->id)->pluck('group_id')
+            ->merge(DB::table('group_permissions')->where('permission', Permission::ModerateChat->value)->pluck('group_id'))
+            ->merge(Group::query()->where('slug', Group::STAFF)->pluck('id'))
+            ->unique()->all();
+
+        $candidates = User::query()
+            ->whereNull('deleted_member_at')
+            ->where(fn ($query) => $query->where('is_admin', true)
+                ->orWhereHas('groups', fn ($groups) => $groups->whereIn('groups.id', $groupIds)))
+            ->get();
+
+        foreach ($candidates as $user) {
+            if ($access->moderatesChannel($user, $channel)) {
+                $this->notifier->send($user, NotificationKind::Report, [
+                    'subject_key' => "report:{$report->id}",
+                    'actor_user_id' => $report->reporter_id,
+                    'data' => ['chat' => $channel->name],
                 ]);
             }
         }

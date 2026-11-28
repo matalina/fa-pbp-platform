@@ -1,6 +1,7 @@
 import type { App, Component } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import ChatLayout from '@/layouts/ChatLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import StaffLayout from '@/layouts/StaffLayout.vue';
 
@@ -18,6 +19,9 @@ export function pageLayout(name: string): Component | Component[] {
     switch (true) {
         case name.startsWith('auth/'):
             return AuthLayout;
+        // Chat fills the window under the header.
+        case name.startsWith('chat/'):
+            return ChatLayout;
         case name.startsWith('settings/'):
             return [AppLayout, SettingsLayout];
         // The staff area: approvals, moderation and site tools, with a sidebar.

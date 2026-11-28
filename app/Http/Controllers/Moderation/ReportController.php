@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Moderation;
 
+use App\Chat\ChatAccess;
 use App\Formatting\PostFormatter;
 use App\Forums\ForumAccess;
 use App\Forums\Identity;
@@ -62,11 +63,12 @@ class ReportController extends Controller
         $status = $request->query('status') === 'handled' ? Report::HANDLED : Report::OPEN;
 
         $messages = app(MessageAccess::class)->moderatesMessages($user);
+        $chat = app(ChatAccess::class)->moderatedIds($user);
 
         $reports = Report::query()
-            ->with(['reporter', 'handler', 'post.thread', 'post.user', 'post.character', 'privateMessage.user', 'conversation'])
+            ->with(['reporter', 'handler', 'post.thread', 'post.user', 'post.character', 'privateMessage.user', 'conversation', 'chatMessage.user', 'chatMessage.character', 'chatChannel'])
             ->where('status', $status)
-            ->where(fn ($query) => $this->visibleTo($query, $forums, $messages))
+            ->where(fn ($query) => $this->visibleTo($query, $forums, $messages, $chat))
             ->orderBy($status === Report::OPEN ? 'created_at' : 'handled_at', $status === Report::OPEN ? 'asc' : 'desc')
             ->limit(100)
             ->get();
@@ -93,27 +95,41 @@ class ReportController extends Controller
                     'author' => Identity::accountName($r->privateMessage->user),
                     'excerpt' => Str::limit(trim(strip_tags($formatter->renderText($r->privateMessage->message, null))), 400),
                 ] : null,
+                // A reported chat message, shown to its channel's moderators.
+                'chat' => $r->chat_channel_id !== null ? [
+                    'url' => $r->chatChannel ? $r->chatChannel->url().($r->chat_message_id ? '?m='.$r->chat_message_id : '') : null,
+                    'channel' => $r->chatChannel->name ?? 'A deleted channel',
+                    'author' => $r->chatMessage ? Identity::name($r->chatMessage->user, $r->chatMessage->character) : null,
+                    'excerpt' => $r->chatMessage ? Str::limit(trim($r->chatMessage->message), 400) : null,
+                    'isHidden' => $r->chatMessage?->isHidden() ?? false,
+                ] : null,
                 'handledBy' => $r->handler ? Identity::accountName($r->handler) : null,
                 'handledAt' => $r->handled_at?->toIso8601String(),
                 'handledNote' => $r->handled_note,
             ])->values()->all(),
-            'openCount' => Report::where('status', Report::OPEN)->where(fn ($query) => $this->visibleTo($query, $forums, $messages))->count(),
+            'openCount' => Report::where('status', Report::OPEN)->where(fn ($query) => $this->visibleTo($query, $forums, $messages, $chat))->count(),
         ]);
     }
 
     /**
      * Reports a moderator works through: posts in the forums they cover,
-     * and private messages for those who handle them.
+     * private messages for those who handle them, and chat messages in
+     * the channels they moderate.
      *
      * @param  Builder<Report>  $query
      * @param  array<int, int>  $forums
+     * @param  array<int, int>  $chatChannels
      */
-    public static function visibleTo(Builder $query, array $forums, bool $messages): void
+    public static function visibleTo(Builder $query, array $forums, bool $messages, array $chatChannels = []): void
     {
         $query->whereIn('forum_id', $forums);
 
         if ($messages) {
             $query->orWhereNotNull('private_message_id');
+        }
+
+        if ($chatChannels !== []) {
+            $query->orWhereIn('chat_channel_id', $chatChannels);
         }
     }
 
@@ -123,6 +139,10 @@ class ReportController extends Controller
 
         if ($report->private_message_id !== null || $report->kind === 'message') {
             return $this->handleMessage($request, $log, $report);
+        }
+
+        if ($report->kind === 'chat') {
+            return $this->handleChat($request, $log, $report);
         }
 
         $forum = $report->forum_id ? $this->access->find($report->forum_id) : null;
@@ -141,6 +161,36 @@ class ReportController extends Controller
 
         $post = $report->post;
         $log->record($request->user(), 'report.handle', $post, $data['note'], ['report_id' => $report->id, 'report_reason' => $report->reason]);
+
+        return back();
+    }
+
+    /**
+     * Handling a chat report: for the channel's moderators.
+     */
+    private function handleChat(Request $request, ModerationLog $log, Report $report): RedirectResponse
+    {
+        $access = app(ChatAccess::class);
+        $channel = $report->chat_channel_id ? $access->find($report->chat_channel_id) : null;
+        abort_unless($channel !== null ? $access->moderatesChannel($request->user(), $channel) : $access->moderates($request->user()), 403);
+
+        $data = $request->validate(['note' => ['required', 'string', 'max:2000']], [
+            'note.required' => 'Note what was done, for the other moderators.',
+        ]);
+
+        $report->forceFill([
+            'status' => Report::HANDLED,
+            'handled_by' => $request->user()->id,
+            'handled_note' => trim($data['note']),
+            'handled_at' => now(),
+        ])->save();
+
+        $entry = $log->record($request->user(), 'report.handle', null, $data['note'], [
+            'report_id' => $report->id,
+            'report_reason' => $report->reason,
+            'chat_message_id' => $report->chat_message_id,
+        ], $report->chatMessage?->user_id);
+        $entry->forceFill(['chat_channel_id' => $report->chat_channel_id])->save();
 
         return back();
     }

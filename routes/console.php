@@ -14,3 +14,6 @@ Schedule::command('fa:prune-signups')->dailyAt('04:15');
 
 // Who's online keeps a day of visitors at most.
 Schedule::call(fn () => app(OnlineTracker::class)->prune())->hourly()->name('prune-online');
+
+// Chat history is kept unless an admin turned on the scheduled trim; also clears old presence rows.
+Schedule::command('fa:trim-chat')->dailyAt('04:30');

@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $forum_id
  * @property int|null $thread_id
  * @property int|null $post_id
+ * @property int|null $chat_channel_id
  * @property int|null $target_user_id
  * @property string|null $reason
  * @property array<string, mixed>|null $details
