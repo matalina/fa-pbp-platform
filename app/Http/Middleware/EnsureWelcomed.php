@@ -16,7 +16,7 @@ class EnsureWelcomed
 {
     /** Routes that stay open meanwhile (the page itself, the Rules and Terms, signing out…). */
     private const OPEN = [
-        'welcome.*', 'logout', 'rules', 'terms', 'credits', 'appearance.update',
+        'welcome.*', 'logout', 'rules', 'terms', 'privacy', 'credits', 'appearance.update',
         'verification.*', 'password.*', 'two-factor.*', 'user-password.*', 'security.*',
         'profile.destroy', 'forums.preview', 'forums.characters.colours', 'uploads.*', 'files.show',
     ];
