@@ -27,10 +27,10 @@ const verbs: Record<string, string> = {
         <summary
             class="min-h-11 cursor-pointer px-5 py-3 font-display text-lg font-semibold tracking-[0.12em] text-subtle uppercase"
         >
-            History ({{ events.length }})
+            Edit history ({{ events.length }})
         </summary>
         <p v-if="events.length === 0" class="m-0 px-5 pb-4 text-subtle">
-            Nothing yet: history starts when the profile is submitted.
+            Nothing yet: the edit history starts when the profile is submitted.
         </p>
         <ol class="m-0 flex list-none flex-col p-0">
             <li
