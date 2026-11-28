@@ -84,7 +84,8 @@ class ChatController extends Controller
             'messages' => $this->presenter->cards($messages, $user, $moderator),
             'hasOlder' => $messages->isNotEmpty() && $this->messageQuery($channel, $moderator)->where('id', '<', $messages->first()->id)->exists(),
             'highlight' => $around > 0 ? $around : null,
-            'speakAs' => $user->isApproved() ? $speakAs->options($user, $channel) : [],
+            // Accounts waiting for approval speak as themselves (SpeakAs offers them no characters).
+            'speakAs' => $this->chat()->canPost($user, $channel) ? $speakAs->options($user, $channel) : [],
             'cannotPost' => $this->chat()->whyNotPost($user, $channel),
             'roster' => $presence->roster($user, $channel, $moderator),
             'moderator' => $moderator,

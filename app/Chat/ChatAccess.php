@@ -2,6 +2,7 @@
 
 namespace App\Chat;
 
+use App\Enums\ApprovalStatus;
 use App\Enums\ForumAccessLevel;
 use App\Enums\Permission;
 use App\Models\ChatChannel;
@@ -16,8 +17,10 @@ use Illuminate\Support\Facades\DB;
  * Chat is for signed-in members only. A channel is either open to every
  * member or to chosen groups (read and speak separately), as forums are.
  * Staff and holders of the moderate-chat permission moderate every
- * channel; a group can also be made moderator of chosen channels. Only
- * approved accounts speak. A moderator can mute someone in a channel
+ * channel; a group can also be made moderator of chosen channels.
+ * Approved accounts speak wherever the channel allows; an account still
+ * waiting for approval speaks only in the main OOC channel (the default
+ * channel, when it's OOC), as itself. A moderator can mute someone in a channel
  * (they read but can't speak) or remove them (they can't open it), for a
  * set time or until lifted; moderators themselves are never shut out.
  */
@@ -147,8 +150,12 @@ class ChatAccess
             return 'You can’t speak in this channel.';
         }
 
-        if (! $user->isApproved()) {
-            return 'You can chat once staff approve your account.';
+        if (! $user->isApproved() && ! $this->opensToWaiting($user, $channel)) {
+            $main = $this->mainOocChannel();
+
+            return $main !== null && $user->approval_status === ApprovalStatus::Pending
+                ? "Until staff approve your account, you can chat in {$main->name}."
+                : 'You can chat once staff approve your account.';
         }
 
         if ($this->moderatesChannel($user, $channel)) {
@@ -168,6 +175,27 @@ class ChatAccess
         }
 
         return null;
+    }
+
+    /**
+     * The main OOC channel: the default channel (where everyone lands at
+     * /chat), unless staff made an IC channel the default.
+     */
+    public function mainOocChannel(): ?ChatChannel
+    {
+        $default = $this->defaultChannel();
+
+        return $default !== null && ! $default->is_ic ? $default : null;
+    }
+
+    /**
+     * An account waiting for approval may speak, as itself, in the main
+     * OOC channel only. Rejected accounts may not.
+     */
+    private function opensToWaiting(User $user, ChatChannel $channel): bool
+    {
+        return $user->approval_status === ApprovalStatus::Pending
+            && $this->mainOocChannel()?->id === $channel->id;
     }
 
     /**

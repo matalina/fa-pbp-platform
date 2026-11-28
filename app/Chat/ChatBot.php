@@ -66,11 +66,12 @@ class ChatBot
     }
 
     /**
-     * Greets someone who just joined, unless they hide or were greeted lately.
+     * Greets someone who just joined, unless they hide, can't speak here,
+     * or were greeted lately.
      */
     public function welcome(ChatChannel $channel, User $user, string $name): ?ChatMessage
     {
-        if (! $channel->bot_enabled || $user->hide_online || ! $user->isApproved()) {
+        if (! $channel->bot_enabled || $user->hide_online || ! app(ChatAccess::class)->canPost($user, $channel)) {
             return null;
         }
 
