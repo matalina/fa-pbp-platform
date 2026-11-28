@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\ChannelerLevel;
 use App\Models\Character;
 use App\Rules\LibraryAvatar;
-use App\Rules\ReadableSpeechColour;
+use App\Rules\SpeechColour;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -63,8 +63,8 @@ class CharacterProfileRequest extends FormRequest
             'channeler_level' => ['nullable', Rule::enum(ChannelerLevel::class)],
             'avatar' => ['nullable', 'string', 'max:255', new LibraryAvatar($this->user(), $character?->avatar)],
             'signature' => ['nullable', 'string', 'max:'.self::SIGNATURE_MAX],
-            'speech_color_light' => ['nullable', new ReadableSpeechColour('light')],
-            'speech_color_dark' => ['nullable', new ReadableSpeechColour('dark')],
+            'speech_color_light' => ['nullable', new SpeechColour],
+            'speech_color_dark' => ['nullable', new SpeechColour],
         ];
     }
 
@@ -93,7 +93,7 @@ class CharacterProfileRequest extends FormRequest
             'gods.*.pantheon' => 'pantheon',
             'other_lives.*.name' => 'name',
             'speech_color_light' => 'light-mode colour',
-            'speech_color_dark' => 'dark-mode colour',
+            'speech_color_dark' => 'speech colour',
         ];
     }
 }

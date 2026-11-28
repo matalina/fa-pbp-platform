@@ -65,9 +65,9 @@ test('character tags use the posting character’s colours, or a named character
     $poster = Character::factory()->create(['speech_color_light' => '#7a2e0e', 'speech_color_dark' => '#ffb38a']);
     $other = Character::factory()->create(['first_name' => 'Laszlo', 'last_name' => 'Kádár', 'speech_color_light' => '#123456', 'speech_color_dark' => '#abcdef']);
 
-    expect(html('[speech]Hi[/speech]', as: $poster->id))->toContain('--fa-cl:#7a2e0e;--fa-cd:#ffb38a')
-        ->and(html('[speech=Laszlo Kádár]Hi[/speech]', as: $poster->id))->toContain('--fa-cl:#123456;--fa-cd:#abcdef')
-        ->and(html("[text={$other->id}]sms[/text]"))->toContain('class="fa-ct fa-text"')->toContain('--fa-cd:#abcdef')
+    expect(html('[speech]Hi[/speech]', as: $poster->id))->toContain('--fa-cl:#7A2E0E;--fa-cd:#FFB38A')
+        ->and(html('[speech=Laszlo Kádár]Hi[/speech]', as: $poster->id))->toContain('--fa-cl:#123456;--fa-cd:#ABCDEF')
+        ->and(html("[text={$other->id}]sms[/text]"))->toContain('class="fa-ct fa-text"')->toContain('--fa-cd:#ABCDEF')
         ->and(html('[letter]Dear[/letter]', as: $poster->id))->toContain('fa-letter')
         // Unknown names and the account itself fall back to the theme's text colour.
         ->and(html('[speech=Nobody Here]x[/speech]', as: $poster->id))->not->toContain('style=')
@@ -82,7 +82,7 @@ test('a renamed character keeps its colour in old posts', function () {
     $named->update(['first_name' => 'New']);
     $html = app(PostFormatter::class)->renderPosts([Post::sole()])[Post::sole()->id];
 
-    expect($html)->toContain('--fa-cd:#abcdef');
+    expect($html)->toContain('--fa-cd:#ABCDEF');
 });
 
 test('[scroll] shows the poster’s name or a handle in their dark colour', function () {
@@ -91,9 +91,9 @@ test('[scroll] shows the poster’s name or a handle in their dark colour', func
     $byName = html('[scroll]hello[/scroll]', as: $poster->id);
     $byHandle = html('[scroll handle=ghostwire]hello[/scroll]', as: $poster->id);
 
-    expect($byName)->toContain('class="fa-scroll"')->toContain('Ghost Wire</span>')->toContain('--fa-cd:#00ffcc')
+    expect($byName)->toContain('class="fa-scroll"')->toContain('Ghost Wire</span>')->toContain('--fa-cd:#00FFCC')
         ->not->toContain('--fa-cl')
-        ->and($byHandle)->toContain('ghostwire</span>')->toContain('--fa-cd:#00ffcc');
+        ->and($byHandle)->toContain('ghostwire</span>')->toContain('--fa-cd:#00FFCC');
 });
 
 test('the thread page renders posts with the formatter', function () {

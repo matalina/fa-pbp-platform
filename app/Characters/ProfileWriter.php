@@ -8,6 +8,7 @@ use App\Models\Character;
 use App\Models\CharacterEvent;
 use App\Models\ProfileOption;
 use App\Models\User;
+use App\Support\CssColour;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -190,7 +191,7 @@ class ProfileWriter
             'is_deceased', 'is_reborn', 'is_channeler' => (bool) $value,
             'current_strength', 'potential_strength' => $value === null ? null : (int) $value,
             'channeler_level' => $value === null ? null : ($value instanceof ChannelerLevel ? $value : ChannelerLevel::from((string) $value)),
-            'speech_color_light', 'speech_color_dark' => $value === null ? null : strtoupper((string) $value),
+            'speech_color_light', 'speech_color_dark' => CssColour::normalise($value === null ? null : (string) $value),
             default => $value,
         };
     }

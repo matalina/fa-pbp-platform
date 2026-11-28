@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\CharacterStatus;
+use App\Formatting\PostFormatter;
 use App\Models\Character;
 use App\Models\CharacterEvent;
 use App\Models\Forum;
@@ -47,11 +48,25 @@ test('full names are unique ignoring capitals, but first names may repeat', func
         ->assertSessionHasNoErrors();
 });
 
-test('speech colours must be readable in their mode', function () {
+test('speech colours take names and short codes; low contrast is only a warning', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)->post('/characters', profileData(['speech_color_dark' => '#202020']))
+    $this->actingAs($user)->post('/characters', profileData(['speech_color_dark' => 'not-a-colour']))
         ->assertSessionHasErrors('speech_color_dark');
+    $this->actingAs($user)->post('/characters', profileData(['speech_color_dark' => 'LightGreen', 'speech_color_light' => '#5ad']))
+        ->assertSessionHasNoErrors();
+
+    $character = Character::where('name', 'Nikolai Brandon')->firstOrFail();
+    expect($character->speech_color_dark)->toBe('lightgreen')
+        ->and($character->speech_color_light)->toBe('#5AD');
+});
+
+test('one speech colour serves both modes unless a light-mode one is set', function () {
+    $character = Character::factory()->create(['speech_color_dark' => 'lightgreen', 'speech_color_light' => null]);
+
+    expect($character->speechColour('light'))->toBe('lightgreen')
+        ->and(app(PostFormatter::class)->renderText('[speech]Hi[/speech]', $character->id))
+        ->toContain('--fa-cl:lightgreen;--fa-cd:lightgreen');
 });
 
 test('an avatar must be one of your own image uploads', function () {

@@ -190,8 +190,8 @@ class CharacterPresenter
             'current_strength' => 'Current strength',
             'potential_strength' => 'Potential strength',
             'channeler_level' => 'Channeler experience level',
-            'speech_color_light' => 'Speech colour (light mode)',
-            'speech_color_dark' => 'Speech colour (dark mode)',
+            'speech_color_light' => 'Speech colour on light backgrounds',
+            'speech_color_dark' => 'Speech colour',
             default => ucfirst(str_replace('_', ' ', $field)),
         };
     }

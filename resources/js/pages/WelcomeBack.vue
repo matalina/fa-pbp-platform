@@ -592,8 +592,9 @@ const quiet =
                 <!-- 4. Speech colours -->
                 <div v-else-if="step === 3" class="flex flex-col gap-5">
                     <p class="m-0">
-                        Pick a light-mode and a dark-mode colour for each
-                        character’s [speech], [text] and [scroll]. Skipped
+                        Pick a speech colour for each character’s [speech],
+                        [text] and [scroll]; add a separate light-mode colour
+                        only if it’s hard to read on light backgrounds. Skipped
                         characters use the theme’s text colour; you can change
                         these any time on the character’s profile.
                     </p>

@@ -4,6 +4,7 @@ namespace App\Formatting;
 
 use App\Models\Character;
 use App\Models\Post;
+use App\Support\CssColour;
 use Illuminate\Support\Collection;
 
 /**
@@ -128,13 +129,16 @@ class PostFormatter
         }
 
         $vars = [];
+        // The main colour serves both modes unless a light-mode one is set.
+        $dark = CssColour::normalise($character->speech_color_dark);
+        $light = CssColour::normalise($character->speech_color_light) ?? $dark;
 
-        if (! $darkOnly && $character->speech_color_light) {
-            $vars[] = '--fa-cl:'.$character->speech_color_light;
+        if (! $darkOnly && $light !== null) {
+            $vars[] = '--fa-cl:'.$light;
         }
 
-        if ($character->speech_color_dark) {
-            $vars[] = '--fa-cd:'.$character->speech_color_dark;
+        if ($dark !== null) {
+            $vars[] = '--fa-cd:'.$dark;
         }
 
         return $vars === [] ? '' : ' style="'.e(implode(';', $vars)).'"';

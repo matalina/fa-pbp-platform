@@ -256,6 +256,7 @@ class Character extends Model
      */
     public function speechColour(string $mode): ?string
     {
-        return $mode === 'light' ? $this->speech_color_light : $this->speech_color_dark;
+        // The main (dark-mode) colour serves light mode too unless a light one is set.
+        return $mode === 'light' ? ($this->speech_color_light ?? $this->speech_color_dark) : $this->speech_color_dark;
     }
 }

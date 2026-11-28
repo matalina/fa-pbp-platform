@@ -136,8 +136,11 @@ function paint(
         return;
     }
 
-    if (colours.light && !darkOnly) {
-        el.style.setProperty('--fa-cl', colours.light);
+    // The main (dark) colour serves light mode too unless a light one is set.
+    const light = colours.light ?? colours.dark;
+
+    if (light && !darkOnly) {
+        el.style.setProperty('--fa-cl', light);
     }
 
     if (colours.dark) {

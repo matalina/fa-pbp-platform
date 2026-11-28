@@ -35,15 +35,21 @@ class Contrast
      */
     public static function worstAgainst(string $colour, string $mode): float
     {
+        $hex = CssColour::toHex($colour) ?? '#000000';
+
         return min(array_map(
-            fn (string $background) => self::ratio($colour, $background),
+            fn (string $background) => self::ratio($hex, $background),
             self::BACKGROUNDS[$mode],
         ));
     }
 
+    /**
+     * Meets WCAG AA in that mode. Speech colours only get a warning when
+     * they don't; nothing is refused.
+     */
     public static function readableIn(string $colour, string $mode): bool
     {
-        return self::isHex($colour) && self::worstAgainst($colour, $mode) >= self::MINIMUM;
+        return CssColour::toHex($colour) !== null && self::worstAgainst($colour, $mode) >= self::MINIMUM;
     }
 
     private static function luminance(string $hex): float

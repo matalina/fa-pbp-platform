@@ -5,7 +5,7 @@ use App\Enums\Permission;
 use App\Models\Character;
 use App\Models\Group;
 use App\Models\User;
-use App\Rules\ReadableSpeechColour;
+use App\Rules\SpeechColour;
 use App\Support\Contrast;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Gate;
@@ -162,20 +162,24 @@ test('account names must be unique and use allowed characters', function () {
         ->assertSessionHasErrors('name');
 });
 
-test('speech colours must be readable in their mode', function () {
+test('speech colours are names or hex codes; contrast is measured but not enforced', function () {
     expect(Contrast::readableIn('#FF7A45', 'dark'))->toBeTrue()
         ->and(Contrast::readableIn('#FF7A45', 'light'))->toBeFalse()
         ->and(Contrast::readableIn('#B3300A', 'light'))->toBeTrue()
         ->and(round(Contrast::ratio('#000000', '#FFFFFF'), 1))->toBe(21.0);
 
-    $passes = fn (string $colour, string $mode) => Validator::make(
+    $passes = fn (string $colour) => Validator::make(
         ['colour' => $colour],
-        ['colour' => [new ReadableSpeechColour($mode)]],
+        ['colour' => [new SpeechColour]],
     )->passes();
 
-    expect($passes('#1A1B1D', 'light'))->toBeTrue()
-        ->and($passes('#1A1B1D', 'dark'))->toBeFalse()
-        ->and($passes('red', 'dark'))->toBeFalse();
+    expect($passes('#1A1B1D'))->toBeTrue()
+        ->and($passes('#5ad'))->toBeTrue()
+        ->and($passes('lightgreen'))->toBeTrue()
+        ->and($passes('#5adx'))->toBeFalse()
+        ->and($passes('notacolour'))->toBeFalse()
+        ->and(Contrast::readableIn('lightgreen', 'dark'))->toBeTrue()
+        ->and(Contrast::readableIn('lightgreen', 'light'))->toBeFalse();
 });
 
 test('characters return the speech colour for the reader\'s mode', function () {

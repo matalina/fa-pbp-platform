@@ -157,7 +157,7 @@ test('speech colours and settings are saved from the page, and finishing stops i
     $member = returningMember(['birthdate' => '1990-01-01', 'rules_version' => 'x', 'terms_version' => 'x']);
     $character = Character::factory()->for($member, 'owner')->create();
 
-    $this->actingAs($member)->post("/welcome/colours/{$character->id}", ['speech_color_light' => '#7a1f00', 'speech_color_dark' => '#202020'])
+    $this->actingAs($member)->post("/welcome/colours/{$character->id}", ['speech_color_light' => '#7a1f00', 'speech_color_dark' => 'nope'])
         ->assertSessionHasErrors('speech_color_dark');
     $this->actingAs($member)->post("/welcome/colours/{$character->id}", ['speech_color_light' => '#7a1f00', 'speech_color_dark' => '#FF9966'])
         ->assertSessionHasNoErrors();

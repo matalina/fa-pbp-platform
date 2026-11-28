@@ -618,8 +618,8 @@ const small =
             <legend :class="legendClass">Speech colours</legend>
             <p class="m-0 text-[13px] text-subtle">
                 Used by [speech], [text], [letter] and [scroll] in posts written
-                as this character. Each must be readable on its mode’s
-                background.
+                as this character. One colour works for both modes; add a
+                light-mode one only if it’s hard to read on light backgrounds.
             </p>
             <SpeechColours
                 id="speech"

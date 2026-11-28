@@ -8,8 +8,9 @@ use App\Forums\Identity;
 use App\Models\Character;
 use App\Models\ClaimRequest;
 use App\Models\User;
-use App\Rules\ReadableSpeechColour;
+use App\Rules\SpeechColour;
 use App\Support\Appearance;
+use App\Support\CssColour;
 use App\Support\SiteSettings;
 use App\Support\Timezones;
 use Illuminate\Http\RedirectResponse;
@@ -180,13 +181,13 @@ class WelcomeBackController extends Controller
         abort_unless($character->user_id === $request->user()->id, 403);
 
         $data = $request->validate([
-            'speech_color_light' => ['nullable', new ReadableSpeechColour('light')],
-            'speech_color_dark' => ['nullable', new ReadableSpeechColour('dark')],
+            'speech_color_light' => ['nullable', new SpeechColour],
+            'speech_color_dark' => ['nullable', new SpeechColour],
         ]);
 
         $character->forceFill([
-            'speech_color_light' => isset($data['speech_color_light']) ? strtoupper($data['speech_color_light']) : null,
-            'speech_color_dark' => isset($data['speech_color_dark']) ? strtoupper($data['speech_color_dark']) : null,
+            'speech_color_light' => CssColour::normalise($data['speech_color_light'] ?? null),
+            'speech_color_dark' => CssColour::normalise($data['speech_color_dark'] ?? null),
         ])->save();
 
         return back();
