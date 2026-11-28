@@ -119,6 +119,15 @@ defineProps<Props>();
                 Search-engine bots
             </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem v-if="staff?.isStaff" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/staff/discord"
+            >
+                <SlidersIcon class="mr-2 h-4 w-4" />
+                Discord
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem v-if="staff?.review" :as-child="true">
             <Link
                 class="block w-full cursor-pointer text-ink hover:text-ink"

@@ -2,6 +2,7 @@
 
 namespace App\Characters;
 
+use App\Discord\DiscordAnnouncer;
 use App\Enums\CharacterStatus;
 use App\Models\Character;
 use App\Models\CharacterEvent;
@@ -47,6 +48,8 @@ class CharacterWorkflow
         $character->forceFill(['status' => CharacterStatus::Approved, 'approved_at' => now()])->save();
         $this->record($character, $by, CharacterEvent::APPROVED, $note);
         app(StaffNotifications::class)->characterDecided($character, $by, true, $note);
+        // Discord channels that asked for newly approved characters.
+        app(DiscordAnnouncer::class)->characterApproved($character);
     }
 
     public function reject(Character $character, User $by, string $note): void

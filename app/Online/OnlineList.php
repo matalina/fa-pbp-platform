@@ -8,6 +8,7 @@ use App\Models\Character;
 use App\Models\Thread;
 use App\Models\User;
 use App\Support\SiteSettings;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -131,7 +132,7 @@ class OnlineList
     }
 
     /**
-     * @return \Illuminate\Database\Query\Builder
+     * @return Builder
      */
     private function recent()
     {
