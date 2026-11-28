@@ -30,8 +30,8 @@ use stdClass;
  * - Get Started, Site Rules, Options, Application and About become site
  *   pages (Get started, Rules, Character options, Application, About us).
  *
- * News posts aren't used (news is the Current Events forum), nor the
- * old chat, contact form, privacy boilerplate, character lists and
+ * News posts become threads in the Current Events forum (NewsImporter).
+ * Not used: the old chat, contact form, privacy boilerplate, character lists and
  * empty pages. Safe to run again: a page someone has edited on the site
  * is left alone, and a fold is made once.
  */
@@ -82,7 +82,7 @@ class SiteImporter
     /** @var array<string, string> WordPress page slug => its new address */
     private array $moved = [];
 
-    public function __construct(private PageWriter $writer, private RemoteFiles $files) {}
+    public function __construct(private PageWriter $writer, private RemoteFiles $files, private NewsImporter $news) {}
 
     /**
      * @param  array{dry_run?: bool, fetch?: bool, retry_failed?: bool}  $options
@@ -115,7 +115,8 @@ class SiteImporter
         }
 
         $authors = $this->authors($source->users());
-        $this->fetchImages($planned, (bool) ($options['fetch'] ?? true), (bool) ($options['retry_failed'] ?? false));
+        $newsPosts = $source->postsInCategory((string) config('fa-import.site.news_category', 'News'));
+        $this->fetchImages($planned->values()->merge($newsPosts->values()), (bool) ($options['fetch'] ?? true), (bool) ($options['retry_failed'] ?? false));
 
         // Where each page ends up, so links between them can follow; the
         // pages left out point at what replaces them.
@@ -143,6 +144,9 @@ class SiteImporter
         }
 
         $this->linkSettingPages();
+
+        // News posts become threads in the Current Events forum.
+        $this->news->import($newsPosts, $converter, $authors, $this->report, $this->dry);
 
         foreach ($this->rewriter->counts as $key => $n) {
             $this->report->add("forum_style_{$key}", $n);
