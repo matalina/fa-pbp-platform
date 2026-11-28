@@ -23,6 +23,31 @@ return [
 
         // The in-game year the story is in. Admins change it in site settings.
         'game_year' => 2047,
+
+        // Who's online: search-engine bots, recognised by a piece of their
+        // browser identification (case-insensitive). Staff edit the list.
+        'online_bots' => [
+            ['name' => 'Googlebot', 'match' => 'googlebot'],
+            ['name' => 'Bingbot', 'match' => 'bingbot'],
+            ['name' => 'DuckDuckBot', 'match' => 'duckduckbot'],
+            ['name' => 'Yandex', 'match' => 'yandex'],
+            ['name' => 'Baidu', 'match' => 'baiduspider'],
+            ['name' => 'Applebot', 'match' => 'applebot'],
+            ['name' => 'Yahoo! Slurp', 'match' => 'slurp'],
+            ['name' => 'Ahrefs', 'match' => 'ahrefsbot'],
+            ['name' => 'Semrush', 'match' => 'semrushbot'],
+            ['name' => 'Facebook', 'match' => 'facebookexternalhit'],
+            ['name' => 'Discord', 'match' => 'discordbot'],
+            ['name' => 'Twitter', 'match' => 'twitterbot'],
+            ['name' => 'GPTBot', 'match' => 'gptbot'],
+            ['name' => 'ClaudeBot', 'match' => 'claudebot'],
+            ['name' => 'Common Crawl', 'match' => 'ccbot'],
+        ],
+    ],
+
+    'online' => [
+        // Online means active in the last this many minutes.
+        'minutes' => 15,
     ],
 
     'signup' => [

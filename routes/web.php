@@ -69,3 +69,4 @@ require __DIR__.'/uploads.php';
 require __DIR__.'/settings.php';
 require __DIR__.'/notifications.php';
 require __DIR__.'/mentions.php';
+require __DIR__.'/online.php';

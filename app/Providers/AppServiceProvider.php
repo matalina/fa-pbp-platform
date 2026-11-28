@@ -50,6 +50,9 @@ class AppServiceProvider extends ServiceProvider
             || $user->hasPermission(Permission::ApproveCharacters));
 
         // Moderates at least one forum: Staff, moderate-forums, or a forum's moderator group.
+        // Staff tools that aren't tied to one permission (the bot list).
+        Gate::define('staff', fn (User $user) => $user->isStaff());
+
         Gate::define('moderate-any', fn (User $user) => app(ForumAccess::class)->moderatesAny($user));
 
         foreach (Permission::cases() as $permission) {

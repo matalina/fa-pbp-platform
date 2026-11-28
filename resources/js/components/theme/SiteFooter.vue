@@ -2,8 +2,27 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-const page = usePage<{ site: { gameYear: number } }>();
+const page = usePage<{
+    site: { gameYear: number };
+    auth: { user: unknown };
+    online: { members: number; guests: number; bots: number } | null;
+}>();
 const gameYear = computed(() => page.props.site.gameYear);
+
+// Who's online: "12 members, 30 guests, 4 bots" for everyone.
+const plural = (n: number, word: string): string =>
+    `${n} ${word}${n === 1 ? '' : 's'}`;
+const online = computed(() => {
+    const counts = page.props.online;
+
+    return counts
+        ? [
+              plural(counts.members, 'member'),
+              plural(counts.guests, 'guest'),
+              plural(counts.bots, 'bot'),
+          ].join(', ')
+        : null;
+});
 
 // The pages every visitor should be able to find: staff-edited site pages later.
 const links = [
@@ -19,9 +38,22 @@ const links = [
         <div
             class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6"
         >
-            <p class="font-mono text-xs tracking-[0.12em] uppercase">
-                The First Age · Moscow · {{ gameYear }}
-            </p>
+            <div class="flex flex-col gap-1">
+                <p class="m-0 font-mono text-xs tracking-[0.12em] uppercase">
+                    The First Age · Moscow · {{ gameYear }}
+                </p>
+                <p v-if="online" class="m-0" data-test="online-summary">
+                    Online now: {{ online
+                    }}<template v-if="page.props.auth.user">
+                        ·
+                        <Link
+                            href="/online"
+                            class="font-semibold text-link underline-offset-4 hover:underline"
+                            >Who’s online</Link
+                        ></template
+                    >
+                </p>
+            </div>
             <nav aria-label="Site information">
                 <ul class="m-0 flex list-none flex-wrap gap-x-1 gap-y-1 p-0">
                     <li v-for="link in links" :key="link.href">

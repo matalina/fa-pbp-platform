@@ -35,6 +35,7 @@ const page = usePage<{
         moderates: boolean;
         openReports: number;
         manageForums: boolean;
+        isStaff: boolean;
     } | null;
 }>();
 const staff = computed(() => page.props.staff);
@@ -107,6 +108,15 @@ defineProps<Props>();
             >
                 <SlidersIcon class="mr-2 h-4 w-4" />
                 Profile lists
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="staff?.isStaff" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/staff/bots"
+            >
+                <SlidersIcon class="mr-2 h-4 w-4" />
+                Search-engine bots
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="staff?.review" :as-child="true">

@@ -103,7 +103,8 @@ export function useMentions(
 
         const end = el.selectionStart ?? start;
         const text = `${suggestion.insert} `;
-        model.value = model.value.slice(0, start) + text + model.value.slice(end);
+        model.value =
+            model.value.slice(0, start) + text + model.value.slice(end);
         close();
 
         requestAnimationFrame(() => {
@@ -146,7 +147,9 @@ export function useMentions(
         'aria-autocomplete': 'list' as const,
         'aria-expanded': open.value,
         'aria-controls': listId,
-        'aria-activedescendant': open.value ? optionId(active.value) : undefined,
+        'aria-activedescendant': open.value
+            ? optionId(active.value)
+            : undefined,
     }));
 
     return {

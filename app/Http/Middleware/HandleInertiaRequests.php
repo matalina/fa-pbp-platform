@@ -11,6 +11,7 @@ use App\Models\ClaimRequest;
 use App\Models\Report;
 use App\Models\User;
 use App\Notifications\Notifier;
+use App\Online\OnlineList;
 use App\Support\Appearance;
 use App\Support\SiteSettings;
 use App\Support\Timezones;
@@ -54,7 +55,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * What the account menu offers staff, with the queue's waiting count.
      *
-     * @return array{pendingApprovals: int, characters: bool, review: bool, moderates: bool, openReports: int, manageForums: bool}|null
+     * @return array{pendingApprovals: int, characters: bool, review: bool, moderates: bool, openReports: int, manageForums: bool, isStaff: bool}|null
      */
     private function staffProps(?User $user): ?array
     {
@@ -81,6 +82,7 @@ class HandleInertiaRequests extends Middleware
                 ? Report::where('status', Report::OPEN)->whereIn('forum_id', app(ForumAccess::class)->moderatedIds($user))->count()
                 : 0,
             'manageForums' => $user->can(Permission::ManageGroups->value),
+            'isStaff' => $user->isStaff(),
         ];
     }
 
@@ -98,6 +100,8 @@ class HandleInertiaRequests extends Middleware
                 'gameYear' => $this->settings->gameYear(),
             ],
             'staff' => fn () => $this->staffProps($request->user()),
+            // Who's online, for the footer (counted once a minute).
+            'online' => fn () => app(OnlineList::class)->summary(),
             // The bell's unread count (it then updates live).
             'notifications' => fn () => $request->user() !== null
                 ? ['unread' => app(Notifier::class)->unreadCount($request->user())]

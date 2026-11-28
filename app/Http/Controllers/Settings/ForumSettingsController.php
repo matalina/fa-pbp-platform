@@ -18,6 +18,7 @@ class ForumSettingsController extends Controller
     {
         return Inertia::render('settings/Forums', [
             'subscribeOnPost' => (bool) $request->user()->subscribe_on_post,
+            'hideOnline' => (bool) $request->user()->hide_online,
         ]);
     }
 

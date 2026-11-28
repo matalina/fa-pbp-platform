@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
  * private messages and chat later.
  *
  * A mention is saved by its id, in the text people type, as
+ *
  *     @"Laszlo Kádár"#c42   (a character)    @"akddev"#a7   (an account)
  * The editor's autocomplete inserts that; typing @ and a name that matches
  * exactly (a full name, an also-known-as name or an account name) is
