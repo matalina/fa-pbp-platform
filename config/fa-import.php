@@ -61,6 +61,12 @@ return [
         ],
     ],
 
+    // fa:import-profiles: the hand-kept Statistics table, by its page title
+    // in WordPress (Yada Wiki page).
+    'profiles' => [
+        'statistics_page' => env('FA_IMPORT_STATISTICS_PAGE', 'Character Statistics'),
+    ],
+
     'files' => [
         // MyBB's uploads folder: a path on this server (on the live server at
         // switch-over), or else its web address.

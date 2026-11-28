@@ -38,9 +38,12 @@ class CharacterTags
 
         if (! array_key_exists($key, self::$cache)) {
             $query = Character::query();
+            // A name a character had before the import gave it its full
+            // name ("Aeva" for "Aeva Morgan") still finds it.
             $id = ctype_digit($who)
                 ? $query->whereKey((int) $who)->value('id')
-                : $query->where('name_key', $key)->value('id');
+                : ($query->where('name_key', $key)->value('id')
+                    ?? Character::query()->where('former_name_key', $key)->orderBy('id')->value('id'));
 
             self::$cache[$key] = (int) ($id ?? 0);
         }

@@ -25,6 +25,8 @@ use Illuminate\Support\Str;
  * @property int|null $user_id
  * @property string $name
  * @property string $name_key
+ * @property string|null $former_name
+ * @property string|null $former_name_key
  * @property string $first_name
  * @property string|null $last_name
  * @property CharacterStatus $status
