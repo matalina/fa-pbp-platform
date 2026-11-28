@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Route;
 // The main site: pages staff and Site editors edit like wiki pages.
 Route::get('sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
-Route::get('contact-staff', ContactStaffController::class)->name('contact-staff');
+Route::get('contact-staff', [ContactStaffController::class, 'show'])->name('contact-staff');
+Route::post('contact-staff', [ContactStaffController::class, 'send'])->middleware('throttle:3,10')->name('contact-staff.send');
 
 // The pages that always exist, by name (sign-up links to the rules and terms).
 foreach (array_keys(SitePages::system()) as $slug) {

@@ -53,6 +53,12 @@ return [
         ],
     ],
 
+    'contact' => [
+        // Where visitors' Contact staff messages are emailed. Unset: the
+        // staff account's own email (fa.defaults.contact_account).
+        'email' => env('FA_CONTACT_EMAIL'),
+    ],
+
     'online' => [
         // Online means active in the last this many minutes.
         'minutes' => 15,

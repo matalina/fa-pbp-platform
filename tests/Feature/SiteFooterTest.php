@@ -6,6 +6,6 @@ test('every footer link leads somewhere: the site pages and contact staff', func
     $this->get($path)->assertOk()->assertInertia(fn (Assert $page) => $page->component('site/Show')->has('page.description'));
 })->with(['/rules', '/terms', '/privacy', '/credits']);
 
-test('contact staff from the footer asks visitors to log in first', function () {
-    $this->get('/contact-staff')->assertRedirect('/login');
+test('contact staff from the footer gives visitors the contact form', function () {
+    $this->get('/contact-staff')->assertOk()->assertInertia(fn (Assert $page) => $page->component('site/Contact'));
 });
