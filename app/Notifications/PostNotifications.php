@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\NotificationKind;
 use App\Forums\PostAudience;
+use App\Mentions\Mentions;
 use App\Models\Post;
 use App\Models\Thread;
 use App\Models\User;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PostNotifications
 {
-    public function __construct(private Notifier $notifier, private PostAudience $audience) {}
+    public function __construct(private Notifier $notifier, private PostAudience $audience, private Mentions $mentionParser) {}
 
     public function published(int $postId): void
     {
@@ -52,14 +53,15 @@ class PostNotifications
     /**
      * After an edit: only people newly mentioned are told.
      *
-     * @param  array<int, int>  $alreadyMentioned  user ids mentioned before the edit
+     * @param  array<int, array{kind: string, id: int}>  $before  the mentions before the edit
      */
-    public function edited(Post $post, array $alreadyMentioned): void
+    public function edited(Post $post, array $before): void
     {
         if (! $this->isLive($post)) {
             return;
         }
 
+        $alreadyMentioned = array_map(fn (array $m) => $m['user']->id, $this->mentionParser->recipients($before));
         $told = [(int) $post->user_id => true] + array_fill_keys($alreadyMentioned, true);
 
         foreach ($this->mentions($post) as $mention) {
@@ -111,8 +113,7 @@ class PostNotifications
      */
     private function mentions(Post $post): array
     {
-        // @mentions arrive with the mention parser.
-        return [];
+        return $this->mentionParser->recipients($this->mentionParser->inXml($post->parsed));
     }
 
     /**

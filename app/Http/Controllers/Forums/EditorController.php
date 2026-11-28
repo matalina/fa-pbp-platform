@@ -7,6 +7,7 @@ use App\Formatting\Formatter;
 use App\Formatting\FormatterConfig;
 use App\Formatting\PostFormatter;
 use App\Http\Controllers\Controller;
+use App\Mentions\Mentions;
 use App\Models\Character;
 use App\Models\Draft;
 use App\Models\Post;
@@ -136,7 +137,7 @@ class EditorController extends Controller
         ]);
 
         $format = ($data['format'] ?? 'mixed') === 'mybb' ? Post::FORMAT_MYBB : Post::FORMAT_MIXED;
-        $xml = $formatter->parse($data['message'], $format);
+        $xml = $formatter->parse(app(Mentions::class)->normalise($data['message']), $format);
         $html = $formatter->finish([0 => app(Formatter::class)->render($xml)], [0 => $data['character_id'] ?? null])[0];
 
         return response()->json(['html' => $html]);

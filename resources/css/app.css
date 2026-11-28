@@ -295,6 +295,21 @@
         padding: 0.6em 0.9em;
     }
 
+    /* @mentions: the current name, as a link (unlinked when no longer public). */
+    .fa-mention {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    a.fa-mention {
+        color: var(--fa-link);
+        text-decoration: none;
+    }
+
+    a.fa-mention:hover {
+        text-decoration: underline;
+    }
+
     /* Character tags: the speech colour for the reader's mode, else the text colour. */
     .fa-ct {
         color: var(--fa-cl, inherit);

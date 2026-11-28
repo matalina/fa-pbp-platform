@@ -8,6 +8,8 @@ import {
     watch,
 } from 'vue';
 import ImageSizeDialog from '@/components/editor/ImageSizeDialog.vue';
+import MentionList from '@/components/editor/MentionList.vue';
+import { useMentions } from '@/composables/useMentions';
 import { useDates } from '@/composables/useDates';
 import { requestJson } from '@/lib/http';
 import {
@@ -62,6 +64,9 @@ const previewEl = ref<HTMLElement | null>(null);
 const showPreview = ref(false);
 const previewError = ref('');
 const imageOpen = ref(false);
+
+// @mentions: typing @ suggests accounts and approved characters.
+const mentions = useMentions(textarea, model, props.id);
 
 /* Toolbar ---------------------------------------------------------- */
 
@@ -402,10 +407,16 @@ const toolButton =
             ref="textarea"
             v-model="model"
             :rows="rows"
-            placeholder="Write your post. BBCode and Markdown both work."
+            placeholder="Write your post. BBCode and Markdown both work. Type @ to mention someone."
             class="resize-y rounded-b border border-line bg-ground p-3 text-base leading-relaxed text-ink"
             :aria-invalid="error ? 'true' : undefined"
+            v-bind="mentions.inputAttrs.value"
+            @input="mentions.update"
+            @click="mentions.update"
+            @keydown="mentions.keydown"
+            @blur="mentions.close"
         />
+        <MentionList :mentions="mentions" />
         <p v-if="error" class="mt-1 text-sm text-destructive">{{ error }}</p>
         <p
             v-if="uploadError"

@@ -2,6 +2,7 @@
 
 namespace App\Formatting;
 
+use App\Mentions\Mentions;
 use App\Models\Character;
 use App\Models\Post;
 use App\Support\CssColour;
@@ -119,7 +120,42 @@ class PostFormatter
             $out[$key] = $this->attachments->fill($html);
         }
 
-        return $out;
+        return $this->mentions($out);
+    }
+
+    /**
+     * @mentions show the current name of the account or character, linked;
+     * one that is no longer public (or a deleted member) shows unlinked.
+     *
+     * @param  array<int, string>  $html
+     * @return array<int, string>
+     */
+    private function mentions(array $html): array
+    {
+        $pattern = '#<a class="fa-mention" href="[^"]*" data-fa-mention="([ac]\d+)">(.*?)</a>#s';
+        $keys = [];
+
+        foreach ($html as $piece) {
+            if (preg_match_all($pattern, $piece, $matches)) {
+                $keys = [...$keys, ...$matches[1]];
+            }
+        }
+
+        if ($keys === []) {
+            return $html;
+        }
+
+        $shown = app(Mentions::class)->display(array_values(array_unique($keys)));
+
+        return array_map(fn (string $piece) => (string) preg_replace_callback($pattern, function (array $m) use ($shown) {
+            $who = $shown[$m[1]] ?? null;
+
+            if ($who === null || $who['url'] === '') {
+                return '<span class="fa-mention">'.($who !== null ? '@'.e($who['name']) : $m[2]).'</span>';
+            }
+
+            return '<a class="fa-mention" href="'.e($who['url']).'" data-fa-mention="'.$m[1].'">@'.e($who['name']).'</a>';
+        }, $piece), $html);
     }
 
     private function style(?Character $character, bool $darkOnly): string

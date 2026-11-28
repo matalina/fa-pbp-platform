@@ -2,9 +2,11 @@
 
 namespace App\Forums;
 
+use App\Events\PostEdited;
 use App\Events\PostPublished;
 use App\Formatting\AttachmentRenderer;
 use App\Formatting\PostFormatter;
+use App\Mentions\Mentions;
 use App\Models\Character;
 use App\Models\Forum;
 use App\Models\Post;
@@ -20,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PostWriter
 {
-    public function __construct(private Subscriptions $subscriptions, private PostFormatter $formatter) {}
+    public function __construct(private Subscriptions $subscriptions, private PostFormatter $formatter, private Mentions $mentions) {}
 
     /**
      * @param  array{nsfw?: bool, past_life_id?: int|null}  $options
@@ -59,6 +61,9 @@ class PostWriter
      */
     public function edit(User $editor, Post $post, string $message, ?string $subject = null, ?string $reason = null, bool $byModerator = false): void
     {
+        $message = $this->mentions->normalise($message);
+        $before = $this->mentions->inXml($post->parsed);
+
         DB::transaction(function () use ($editor, $post, $message, $subject, $reason, $byModerator) {
             $isFirst = $post->thread->first_post_id === $post->id;
 
@@ -89,6 +94,9 @@ class PostWriter
                 $post->thread->forceFill(['subject' => $subject])->save();
             }
         });
+
+        // Someone newly @mentioned by the edit hears about it.
+        PostEdited::dispatch($post->id, $before);
     }
 
     /**
@@ -166,6 +174,8 @@ class PostWriter
      */
     private function addPost(User $user, Thread $thread, string $message, ?Character $as, array $options): Post
     {
+        // @Exact Name becomes a mention saved by id.
+        $message = $this->mentions->normalise($message);
         $isFirst = $thread->first_post_id === null;
 
         $post = Post::create([

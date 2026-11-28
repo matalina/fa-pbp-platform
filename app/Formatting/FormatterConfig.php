@@ -3,6 +3,7 @@
 namespace App\Formatting;
 
 use s9e\TextFormatter\Configurator;
+use s9e\TextFormatter\Configurator\Items\AttributeFilters\RegexpFilter;
 
 /**
  * The BBCode (and, for new posts, Markdown) that posts are written in.
@@ -22,7 +23,7 @@ class FormatterConfig
      * Bump when the configuration below changes, so cached parsers and the
      * preview script are rebuilt.
      */
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     public const FLAVOURS = ['mybb', 'mixed'];
 
@@ -43,6 +44,7 @@ class FormatterConfig
         $this->standardCodes($configurator);
         $this->characterTags($configurator);
         $this->videos($configurator);
+        $this->mentions($configurator);
 
         $configurator->plugins->load('Autolink');
 
@@ -127,6 +129,22 @@ class FormatterConfig
             '<div class="fa-scroll"><div class="fa-scroll-head"><span class="fa-scroll-who" data-fa-char="{@char}" data-fa-who="{@scroll}"><xsl:value-of select="@handle"/></span></div><div class="fa-scroll-body"><xsl:apply-templates/></div></div>',
         );
         $resolve('SCROLL');
+    }
+
+    /**
+     * @mentions, saved by id: @"Name"#c42 (a character) or @"Name"#a7 (an
+     * account). The page shows the current name, linked (PostFormatter);
+     * the name typed here is only a fallback. See App\Mentions\Mentions.
+     */
+    private function mentions(Configurator $configurator): void
+    {
+        $tag = $configurator->tags->add('MENTION');
+        $tag->attributes->add('name');
+        $tag->attributes->add('kind')->filterChain->append(new RegexpFilter('/^[ac]$/'));
+        $tag->attributes->add('id')->filterChain->append('#uint');
+        $tag->template = '<a class="fa-mention" href="/mentions/{@kind}/{@id}" data-fa-mention="{@kind}{@id}">@<xsl:value-of select="@name"/></a>';
+
+        $configurator->Preg->match('/@"(?<name>[^"\n]{1,80})"#(?<kind>[ac])(?<id>\d{1,10})/', 'MENTION');
     }
 
     /**
