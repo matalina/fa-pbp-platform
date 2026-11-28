@@ -55,7 +55,7 @@ function saveEdit(): void {
     edit.transform((data) => ({
         message: data.message,
         ...(props.post.isFirst ? { subject: data.subject } : {}),
-        ...(moderating.value ? { reason: data.reason } : {}),
+        reason: data.reason,
     })).patch(
         moderating.value
             ? `/forums/p/${props.post.id}/moderate`
@@ -237,17 +237,21 @@ const action =
                         {{ edit.errors.subject }}
                     </p>
                 </div>
-                <div v-if="moderating" class="flex flex-col gap-1.5">
+                <div class="flex flex-col gap-1.5">
                     <label
                         :for="`reason-${post.id}`"
                         class="text-[13px] font-semibold text-subtle"
-                        >Reason for the edit (shown under the post)</label
+                        >{{
+                            moderating
+                                ? 'Reason for the edit (shown under the post)'
+                                : 'Why you edited it (optional, shown under the post)'
+                        }}</label
                     >
                     <input
                         :id="`reason-${post.id}`"
                         v-model="edit.reason"
                         maxlength="500"
-                        required
+                        :required="moderating"
                         class="min-h-11 rounded border border-line bg-ground px-3 text-ink"
                     />
                     <p
@@ -292,7 +296,8 @@ const action =
                 class="m-0 text-xs text-subtle italic"
             >
                 Edited {{ format(post.editedAt)
-                }}<template v-if="post.edit?.by">
+                }}<template v-if="post.edit?.byAuthor"> by the author</template
+                ><template v-else-if="post.edit?.by">
                     by {{ post.edit.by
                     }}<template v-if="post.edit.byModerator">
                         (moderator)</template

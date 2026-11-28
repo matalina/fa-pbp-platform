@@ -74,11 +74,13 @@ class PostCards
                 'isFirst' => $post->id === $thread->first_post_id,
                 'isMine' => $mine,
                 'isNsfw' => $post->is_nsfw,
-                'canEdit' => $mine && ! $thread->is_closed,
+                'canEdit' => $mine,
                 'canChangeIdentity' => $mine,
                 'isHidden' => $post->isHidden(),
                 'canModerate' => $staff && $user?->isApproved(),
                 'edit' => $post->edited_at === null ? null : [
+                    // Who edited: the author, or a moderator (named).
+                    'byAuthor' => $post->edited_by === null || $post->edited_by === $post->user_id,
                     'by' => $post->edited_by && $post->edited_by !== $post->user_id ? Identity::accountName($post->editor) : null,
                     'byModerator' => $post->edited_by_moderator,
                     'reason' => $post->edit_reason,

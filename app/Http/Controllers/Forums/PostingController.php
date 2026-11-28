@@ -101,16 +101,16 @@ class PostingController extends Controller
     public function update(Request $request, int $post): RedirectResponse
     {
         $model = $this->ownPost($request, $post);
-        $forum = $this->access->find($model->forum_id);
-        abort_if($model->thread->is_closed && ($forum === null || ! $this->access->moderatesForum($request->user(), $forum)), 403, 'This thread is closed.');
-
+        // Members can edit their own posts at any time, closed threads included.
         $isFirst = $model->thread->first_post_id === $model->id;
         $data = $request->validate([
             'message' => ['required', 'string', 'max:'.self::MAX_MESSAGE],
             'subject' => [$isFirst ? 'required' : 'prohibited', 'string', 'max:120'],
+            'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $this->writer->edit($request->user(), $model, $data['message'], isset($data['subject']) ? trim($data['subject']) : null);
+        $reason = trim((string) ($data['reason'] ?? ''));
+        $this->writer->edit($request->user(), $model, $data['message'], isset($data['subject']) ? trim($data['subject']) : null, $reason === '' ? null : $reason);
         $this->afterEdit($request, $model);
         Draft::forget($request->user(), "post:{$model->id}");
 

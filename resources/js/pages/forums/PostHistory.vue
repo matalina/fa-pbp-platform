@@ -19,6 +19,7 @@ defineProps<{
         replacedAt: string | null;
         by: string | null;
         byModerator: boolean;
+        byAuthor: boolean;
         reason: string | null;
     }[];
 }>();
@@ -71,7 +72,8 @@ const { format } = useDates();
             </h2>
             <p class="m-0 text-[13px] text-subtle">
                 Replaced {{ format(rev.replacedAt)
-                }}<template v-if="rev.by">
+                }}<template v-if="rev.byAuthor"> by the author</template
+                ><template v-else-if="rev.by">
                     by {{ rev.by
                     }}<template v-if="rev.byModerator">
                         (moderator)</template

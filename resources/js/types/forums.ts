@@ -101,6 +101,7 @@ export type PostCard = {
     isHidden: boolean;
     canModerate: boolean;
     edit: {
+        byAuthor: boolean;
         by: string | null;
         byModerator: boolean;
         reason: string | null;

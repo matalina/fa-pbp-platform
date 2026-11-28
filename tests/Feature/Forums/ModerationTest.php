@@ -258,3 +258,40 @@ test('admins choose which groups moderate which forums', function () {
 
     $this->actingAs(User::factory()->staff()->create())->get('/moderation/forums')->assertForbidden();
 });
+
+test('members edit their own posts at any time, with an optional public reason', function () {
+    [$thread, $author, [$reply]] = threadWithReplies();
+    $thread->forceFill(['is_closed' => true])->save();
+
+    $this->actingAs($author)->patch("/forums/p/{$reply->id}", ['message' => 'Better reply', 'reason' => 'Fixed the timeline'])
+        ->assertRedirect();
+    $this->actingAs($author)->patch("/forums/p/{$reply->id}", ['message' => 'Best reply'])->assertRedirect();
+
+    expect($reply->refresh()->message)->toBe('Best reply')
+        ->and($reply->edited_by_moderator)->toBeFalse()
+        ->and(PostRevision::where('post_id', $reply->id)->orderBy('id')->pluck('reason')->all())->toBe(['Fixed the timeline', null]);
+
+    auth()->logout();
+    $this->get($thread->url())->assertInertia(fn (Assert $page) => $page
+        ->where('posts.1.canEdit', false)
+        ->where('posts.1.edit.byAuthor', true)
+        ->where('posts.1.edit.byModerator', false));
+    $this->get("/forums/p/{$reply->id}/history")->assertInertia(fn (Assert $page) => $page
+        ->has('revisions', 2)
+        ->where('revisions.1.reason', 'Fixed the timeline')
+        ->where('revisions.1.byAuthor', true));
+});
+
+test('member and moderator edits share one history', function () {
+    [, $author, [$reply]] = threadWithReplies();
+
+    $this->actingAs($author)->patch("/forums/p/{$reply->id}", ['message' => 'Mine', 'reason' => 'Typo']);
+    $this->actingAs(User::factory()->staff()->create())->patch("/forums/p/{$reply->id}/moderate", ['message' => 'Tidied', 'reason' => 'Rules']);
+
+    $this->get("/forums/p/{$reply->id}/history")->assertInertia(fn (Assert $page) => $page
+        ->has('revisions', 2)
+        ->where('revisions.0.byModerator', true)
+        ->where('revisions.0.reason', 'Rules')
+        ->where('revisions.1.byAuthor', true)
+        ->where('revisions.1.reason', 'Typo'));
+});

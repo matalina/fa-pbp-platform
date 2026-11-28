@@ -49,6 +49,7 @@ class PostHistoryController extends Controller
                 'html' => $formatter->renderText($r->message, $model->character_id, $model->character?->name),
                 'replacedAt' => $r->created_at?->toIso8601String(),
                 'by' => $r->editor ? Identity::accountName($r->editor) : null,
+                'byAuthor' => $r->edited_by !== null && $r->edited_by === $model->user_id,
                 'byModerator' => $r->by_moderator,
                 'reason' => $r->reason,
             ])->all(),
