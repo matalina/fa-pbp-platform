@@ -6,7 +6,9 @@ use App\Enums\ApprovalStatus;
 use App\Enums\CharacterStatus;
 use App\Enums\Permission;
 use App\Forums\ForumAccess;
+use App\Http\Controllers\Moderation\ReportController;
 use App\Messages\Inbox;
+use App\Messages\MessageAccess;
 use App\Models\Character;
 use App\Models\ClaimRequest;
 use App\Models\Report;
@@ -80,7 +82,9 @@ class HandleInertiaRequests extends Middleware
             'review' => $user->can('review-queue'),
             'moderates' => $moderates,
             'openReports' => $moderates
-                ? Report::where('status', Report::OPEN)->whereIn('forum_id', app(ForumAccess::class)->moderatedIds($user))->count()
+                ? Report::where('status', Report::OPEN)
+                    ->where(fn ($query) => ReportController::visibleTo($query, app(ForumAccess::class)->moderatedIds($user), app(MessageAccess::class)->moderatesMessages($user)))
+                    ->count()
                 : 0,
             'manageForums' => $user->can(Permission::ManageGroups->value),
             'isStaff' => $user->isStaff(),

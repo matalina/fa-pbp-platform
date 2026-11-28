@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Messages\BlockController;
 use App\Http\Controllers\Messages\ConversationController;
 use App\Http\Controllers\Messages\MessageController;
+use App\Http\Controllers\Messages\MessageReportController;
 use App\Http\Controllers\Messages\ParticipantController;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
@@ -26,5 +28,13 @@ Route::middleware(['auth', 'verified', NoIndex::class])->prefix('messages')->nam
         Route::post('{conversation}/reply', [MessageController::class, 'reply'])->whereNumber('conversation')->name('reply');
         Route::patch('m/{message}', [MessageController::class, 'update'])->whereNumber('message')->name('update');
         Route::post('{conversation}/people', [ParticipantController::class, 'add'])->whereNumber('conversation')->name('people');
+        Route::post('m/{message}/report', [MessageReportController::class, 'store'])->whereNumber('message')->name('report');
     });
+});
+
+// Settings → Messages: blocking accounts from messaging you.
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('settings/messages', [BlockController::class, 'edit'])->name('message-settings.edit');
+    Route::post('settings/messages/blocks', [BlockController::class, 'store'])->middleware('throttle:30,1')->name('message-settings.block');
+    Route::delete('settings/messages/blocks/{user}', [BlockController::class, 'destroy'])->whereNumber('user')->name('message-settings.unblock');
 });

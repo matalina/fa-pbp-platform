@@ -170,8 +170,7 @@ class ConversationController extends Controller
                 'draft' => Draft::forPage($user, "conversation:{$model->id}"),
             ] : null,
             'maxPeople' => MessageAccess::MAX_PARTICIPANTS,
-            // Reporting a message arrives with the safety tools.
-            'canReport' => false,
+            'canReport' => $member && $user->isApproved(),
         ]);
     }
 

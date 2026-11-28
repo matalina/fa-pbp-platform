@@ -7,9 +7,11 @@ use App\Forums\ForumAccess;
 use App\Forums\Identity;
 use App\Forums\ThreadVisibility;
 use App\Http\Controllers\Controller;
+use App\Messages\MessageAccess;
 use App\Models\Post;
 use App\Models\Report;
 use App\Moderation\ModerationLog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -59,10 +61,12 @@ class ReportController extends Controller
         $forums = $this->access->moderatedIds($user);
         $status = $request->query('status') === 'handled' ? Report::HANDLED : Report::OPEN;
 
+        $messages = app(MessageAccess::class)->moderatesMessages($user);
+
         $reports = Report::query()
-            ->with(['reporter', 'handler', 'post.thread', 'post.user', 'post.character'])
+            ->with(['reporter', 'handler', 'post.thread', 'post.user', 'post.character', 'privateMessage.user', 'conversation'])
             ->where('status', $status)
-            ->whereIn('forum_id', $forums)
+            ->where(fn ($query) => $this->visibleTo($query, $forums, $messages))
             ->orderBy($status === Report::OPEN ? 'created_at' : 'handled_at', $status === Report::OPEN ? 'asc' : 'desc')
             ->limit(100)
             ->get();
@@ -82,19 +86,47 @@ class ReportController extends Controller
                     'excerpt' => Str::limit(trim(strip_tags($formatter->renderText($r->post->message, $r->post->character_id))), 400),
                     'isHidden' => $r->post->isHidden(),
                 ] : null,
+                // A reported private message: only its conversation opens to moderators.
+                'message' => $r->privateMessage ? [
+                    'url' => $r->privateMessage->url(),
+                    'conversation' => $r->conversation->subject ?? 'A conversation',
+                    'author' => Identity::accountName($r->privateMessage->user),
+                    'excerpt' => Str::limit(trim(strip_tags($formatter->renderText($r->privateMessage->message, null))), 400),
+                ] : null,
                 'handledBy' => $r->handler ? Identity::accountName($r->handler) : null,
                 'handledAt' => $r->handled_at?->toIso8601String(),
                 'handledNote' => $r->handled_note,
             ])->values()->all(),
-            'openCount' => Report::where('status', Report::OPEN)->whereIn('forum_id', $forums)->count(),
+            'openCount' => Report::where('status', Report::OPEN)->where(fn ($query) => $this->visibleTo($query, $forums, $messages))->count(),
         ]);
+    }
+
+    /**
+     * Reports a moderator works through: posts in the forums they cover,
+     * and private messages for those who handle them.
+     *
+     * @param  Builder<Report>  $query
+     * @param  array<int, int>  $forums
+     */
+    public static function visibleTo(Builder $query, array $forums, bool $messages): void
+    {
+        $query->whereIn('forum_id', $forums);
+
+        if ($messages) {
+            $query->orWhereNotNull('private_message_id');
+        }
     }
 
     public function handle(Request $request, ModerationLog $log, Report $report): RedirectResponse
     {
+        abort_unless($report->status === Report::OPEN, 409);
+
+        if ($report->private_message_id !== null || $report->kind === 'message') {
+            return $this->handleMessage($request, $log, $report);
+        }
+
         $forum = $report->forum_id ? $this->access->find($report->forum_id) : null;
         abort_unless($forum !== null && $this->access->moderatesForum($request->user(), $forum), 403);
-        abort_unless($report->status === Report::OPEN, 409);
 
         $data = $request->validate(['note' => ['required', 'string', 'max:2000']], [
             'note.required' => 'Note what was done, for the other moderators.',
@@ -109,6 +141,35 @@ class ReportController extends Controller
 
         $post = $report->post;
         $log->record($request->user(), 'report.handle', $post, $data['note'], ['report_id' => $report->id, 'report_reason' => $report->reason]);
+
+        return back();
+    }
+
+    /**
+     * Handling a private message report. The log names the report and the
+     * conversation's number, never the message text.
+     */
+    private function handleMessage(Request $request, ModerationLog $log, Report $report): RedirectResponse
+    {
+        abort_unless(app(MessageAccess::class)->moderatesMessages($request->user()), 403);
+
+        $data = $request->validate(['note' => ['required', 'string', 'max:2000']], [
+            'note.required' => 'Note what was done, for the other moderators.',
+        ]);
+
+        $report->forceFill([
+            'status' => Report::HANDLED,
+            'handled_by' => $request->user()->id,
+            'handled_note' => trim($data['note']),
+            'handled_at' => now(),
+        ])->save();
+
+        $log->record($request->user(), 'report.handle', null, $data['note'], [
+            'report_id' => $report->id,
+            'report_reason' => $report->reason,
+            'conversation_id' => $report->conversation_id,
+            'private_message_id' => $report->private_message_id,
+        ], $report->privateMessage?->user_id);
 
         return back();
     }

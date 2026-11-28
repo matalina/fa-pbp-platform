@@ -17,6 +17,12 @@ type ReportRow = {
         excerpt: string;
         isHidden: boolean;
     } | null;
+    message: {
+        url: string;
+        conversation: string;
+        author: string;
+        excerpt: string;
+    } | null;
     handledBy: string | null;
     handledAt: string | null;
     handledNote: string | null;
@@ -60,9 +66,10 @@ const tab = (active: boolean) => [
                 Reports
             </h1>
             <p class="mt-2 max-w-[70ch] text-subtle">
-                Posts members reported in the forums you moderate. Mark each
-                handled with a note for the other moderators; the moderation log
-                keeps it.
+                Posts members reported in the forums you moderate, and private
+                messages if you handle those (the reported conversation opens to
+                you, and no other). Mark each handled with a note for the other
+                moderators; the moderation log keeps it.
             </p>
         </div>
 
@@ -111,10 +118,23 @@ const tab = (active: boolean) => [
                                 >(hidden)</span
                             >
                         </template>
+                        <template v-else-if="r.message">
+                            <span
+                                class="mr-1 rounded-xs bg-brand px-1.5 py-px text-[11px] font-bold tracking-[0.08em] text-white"
+                                >PRIVATE</span
+                            >
+                            <Link :href="r.message.url">{{
+                                r.message.conversation
+                            }}</Link>
+                            <span class="font-normal text-subtle">
+                                · by {{ r.message.author }}</span
+                            >
+                        </template>
                         <template v-else>The post was deleted</template>
                     </p>
                     <span class="text-[13px] text-subtle"
-                        >{{ r.forum }} · {{ format(r.at) }}</span
+                        >{{ r.forum ?? (r.message ? 'Private message' : '') }} ·
+                        {{ format(r.at) }}</span
                     >
                 </div>
                 <p class="m-0 rounded bg-chip px-3 py-2 text-[15px]">
@@ -126,6 +146,12 @@ const tab = (active: boolean) => [
                     class="m-0 border-l-2 border-line pl-3 text-[15px] text-subtle"
                 >
                     {{ r.post.excerpt }}
+                </blockquote>
+                <blockquote
+                    v-else-if="r.message"
+                    class="m-0 border-l-2 border-line pl-3 text-[15px] text-subtle"
+                >
+                    {{ r.message.excerpt }}
                 </blockquote>
 
                 <p v-if="status === 'handled'" class="m-0 text-sm">

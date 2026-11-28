@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $reporter_id
  * @property string $kind
  * @property int|null $post_id
+ * @property int|null $private_message_id
+ * @property int|null $conversation_id
  * @property int|null $forum_id
  * @property string $reason
  * @property string $status
@@ -56,5 +58,21 @@ class Report extends Model
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
+    }
+
+    /**
+     * @return BelongsTo<PrivateMessage, $this>
+     */
+    public function privateMessage(): BelongsTo
+    {
+        return $this->belongsTo(PrivateMessage::class);
+    }
+
+    /**
+     * @return BelongsTo<Conversation, $this>
+     */
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(Conversation::class);
     }
 }

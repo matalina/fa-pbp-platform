@@ -97,6 +97,24 @@ function toggleArchive(): void {
     );
 }
 
+function toggleBlock(person: Person): void {
+    if (person.blocked) {
+        router.delete(`/settings/messages/blocks/${person.id}`, {
+            preserveScroll: true,
+        });
+    } else if (
+        window.confirm(
+            `Block ${person.name}? They won’t be able to start a conversation with you or add you to one. This conversation carries on; you can leave it.`,
+        )
+    ) {
+        router.post(
+            '/settings/messages/blocks',
+            { user: person.id },
+            { preserveScroll: true },
+        );
+    }
+}
+
 function leave(): void {
     if (
         window.confirm(
@@ -202,6 +220,19 @@ const secondary =
                     }}</a>
                     <span v-else>{{ person.name }}</span>
                     <span v-if="person.isMe" class="text-subtle"> (you)</span>
+                    <button
+                        v-if="person.canBlock"
+                        type="button"
+                        class="ml-1 min-h-11 px-1 text-[13px] font-semibold text-link"
+                        :aria-label="
+                            person.blocked
+                                ? `Unblock ${person.name}`
+                                : `Block ${person.name}`
+                        "
+                        @click="toggleBlock(person)"
+                    >
+                        {{ person.blocked ? 'Unblock' : 'Block' }}
+                    </button>
                 </li>
             </ul>
             <form

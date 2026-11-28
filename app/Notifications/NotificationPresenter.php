@@ -111,7 +111,9 @@ class NotificationPresenter
                 : 'Staff did not approve '.($notification->character->name ?? 'your character'),
             NotificationKind::Account => 'Staff approved your account. Welcome to The First Age!',
             NotificationKind::Queue => $this->queueText($notification),
-            NotificationKind::Report => Identity::accountName($notification->actorUser)." reported a post in {$thread}",
+            NotificationKind::Report => ($data['message'] ?? false)
+                ? Identity::accountName($notification->actorUser).' reported a private message'
+                : Identity::accountName($notification->actorUser)." reported a post in {$thread}",
             NotificationKind::Message => app(MessageNotifications::class)->text($notification, $this->conversation($notification)),
         };
 

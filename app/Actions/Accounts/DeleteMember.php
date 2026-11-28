@@ -67,6 +67,8 @@ class DeleteMember
             DB::table('social_accounts')->where('user_id', $user->id)->delete();
             DB::table('passkeys')->where('user_id', $user->id)->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            // Their settings go; the private messages they sent stay, as "Deleted member".
+            DB::table('account_blocks')->where('user_id', $user->id)->orWhere('blocked_user_id', $user->id)->delete();
 
             if ($email !== null) {
                 DB::table('password_reset_tokens')->where('email', $email)->delete();

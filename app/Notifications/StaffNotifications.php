@@ -7,6 +7,7 @@ use App\Enums\CharacterStatus;
 use App\Enums\NotificationKind;
 use App\Enums\Permission;
 use App\Forums\ForumAccess;
+use App\Messages\MessageAccess;
 use App\Models\Character;
 use App\Models\ClaimRequest;
 use App\Models\Group;
@@ -96,6 +97,12 @@ class StaffNotifications
      */
     public function reported(Report $report): void
     {
+        if ($report->private_message_id !== null) {
+            $this->reportedMessage($report);
+
+            return;
+        }
+
         $access = app(ForumAccess::class);
         $forum = $report->forum_id ? $access->find($report->forum_id) : null;
 
@@ -121,6 +128,36 @@ class StaffNotifications
                     'post_id' => $report->post_id,
                     'thread_id' => $report->post?->thread_id,
                     'actor_user_id' => $report->reporter_id,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * A reported private message goes to the moderators who handle
+     * messages: Staff and holders of the site-wide moderate-forums
+     * permission, never forum-only moderators. The notification names
+     * neither the conversation nor its text.
+     */
+    private function reportedMessage(Report $report): void
+    {
+        $access = app(MessageAccess::class);
+        $groupIds = DB::table('group_permissions')->where('permission', Permission::ModerateForums->value)->pluck('group_id')
+            ->merge(Group::query()->where('slug', Group::STAFF)->pluck('id'))
+            ->unique()->all();
+
+        $candidates = User::query()
+            ->whereNull('deleted_member_at')
+            ->where(fn ($query) => $query->where('is_admin', true)
+                ->orWhereHas('groups', fn ($groups) => $groups->whereIn('groups.id', $groupIds)))
+            ->get();
+
+        foreach ($candidates as $user) {
+            if ($access->moderatesMessages($user)) {
+                $this->notifier->send($user, NotificationKind::Report, [
+                    'subject_key' => "report:{$report->id}",
+                    'actor_user_id' => $report->reporter_id,
+                    'data' => ['message' => true],
                 ]);
             }
         }
