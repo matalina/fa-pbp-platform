@@ -3,7 +3,9 @@
 use App\Broadcasting\ChatChannelBroadcast;
 use App\Chat\ChatAccess;
 use App\Enums\Permission;
+use App\Models\Character;
 use App\Models\ChatChannel;
+use App\Models\ChatMessage;
 use App\Models\ChatRestriction;
 use App\Models\Group;
 use App\Models\User;
@@ -43,12 +45,59 @@ test('members read members\' channels; a group channel is for its groups and sta
         ->and($channel->join($member, ChatChannel::query()->where('slug', 'ooc')->value('id')))->toBeTrue();
 });
 
-test('accounts waiting for approval can read but not speak', function () {
-    $pending = User::factory()->pending()->create();
+test('accounts waiting for approval speak as themselves in the main OOC channel only', function () {
+    $pending = User::factory()->pending()->create(['name' => 'Newcomer']);
+    $room = ChatChannel::factory()->create(['name' => 'Lounge two']);
 
     $this->actingAs($pending)->get('/chat/ooc')->assertOk()
-        ->assertInertia(fn ($page) => $page->where('cannotPost', 'You can chat once staff approve your account.'));
-    $this->actingAs($pending)->postJson('/chat/ooc/messages', ['message' => 'Hello'])->assertForbidden();
+        ->assertInertia(fn ($page) => $page->where('cannotPost', null)->has('speakAs', 1)->where('speakAs.0.value', 'account'));
+    $this->actingAs($pending)->postJson('/chat/ooc/messages', ['message' => 'Hello, everyone', 'as' => 'account'])
+        ->assertCreated()->assertJsonPath('message.who.name', 'Newcomer');
+
+    // They edit their own message like anyone.
+    $id = ChatMessage::query()->latest('id')->value('id');
+    $this->actingAs($pending)->putJson("/chat/m/{$id}", ['message' => 'Hello, all'])->assertOk();
+
+    // Everywhere else they only read.
+    $this->actingAs($pending)->get('/chat/ic')->assertOk()
+        ->assertInertia(fn ($page) => $page->where('cannotPost', 'Until staff approve your account, you can chat in OOC.')->has('speakAs', 0));
+    $this->actingAs($pending)->postJson('/chat/ic/messages', ['message' => 'Hi', 'as' => 'account'])->assertForbidden();
+    $this->actingAs($pending)->postJson("{$room->url()}/messages", ['message' => 'Hi', 'as' => 'account'])->assertForbidden();
+});
+
+test('waiting accounts never speak as a character, even one they own', function () {
+    $pending = User::factory()->pending()->create();
+    $character = Character::factory()->create(['user_id' => $pending->id]);
+
+    $this->actingAs($pending)->postJson('/chat/ooc/messages', ['message' => 'Hi', 'as' => "c{$character->id}"])
+        ->assertUnprocessable()->assertJsonValidationErrors('as');
+});
+
+test('approved members with no approved character can still speak as their account in OOC', function () {
+    $member = User::factory()->create();
+
+    $this->actingAs($member)->postJson('/chat/ooc/messages', ['message' => 'Hi', 'as' => 'account'])->assertCreated();
+    $this->actingAs($member)->get('/chat/ic')->assertInertia(fn ($page) => $page->where('cannotPost', null)->has('speakAs', 0));
+});
+
+test('if staff make an IC channel the default, waiting accounts can\'t speak anywhere', function () {
+    ChatChannel::query()->where('slug', 'ooc')->update(['is_default' => false]);
+    ChatChannel::query()->where('slug', 'ic')->update(['is_default' => true]);
+    $pending = User::factory()->pending()->create();
+
+    $this->actingAs($pending)->postJson('/chat/ooc/messages', ['message' => 'Hi', 'as' => 'account'])->assertForbidden();
+    $this->actingAs($pending)->postJson('/chat/ic/messages', ['message' => 'Hi', 'as' => 'account'])->assertForbidden();
+});
+
+test('rejected accounts and muted waiting accounts can\'t speak in OOC', function () {
+    $rejected = User::factory()->create(['approval_status' => 'rejected']);
+    $pending = User::factory()->pending()->create();
+    $mod = User::factory()->staff()->create();
+
+    $this->actingAs($rejected)->postJson('/chat/ooc/messages', ['message' => 'Hi', 'as' => 'account'])->assertForbidden();
+
+    $this->actingAs($mod)->postJson('/chat/ooc/restrictions', ['user_id' => $pending->id, 'kind' => 'mute', 'minutes' => 60])->assertOk();
+    $this->actingAs($pending)->postJson('/chat/ooc/messages', ['message' => 'Hi', 'as' => 'account'])->assertForbidden();
 });
 
 test('a channel can let everyone read but only chosen groups speak', function () {

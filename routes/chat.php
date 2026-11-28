@@ -25,11 +25,14 @@ Route::middleware(['auth', 'verified', NoIndex::class])->prefix('chat')->name('c
         Route::post('{slug}/read', [ChatController::class, 'read'])->name('read');
     });
 
-    Route::middleware(['approved', 'throttle:40,1'])->group(function () {
+    // Speaking and editing: ChatAccess decides (accounts waiting for approval may speak in the main OOC channel).
+    Route::middleware('throttle:40,1')->group(function () {
         Route::post('{slug}/messages', [ChatMessageController::class, 'store'])->name('say');
         Route::put('m/{message}', [ChatMessageController::class, 'update'])->whereNumber('message')->name('edit');
-        Route::post('m/{message}/report', [ChatMessageController::class, 'report'])->whereNumber('message')->middleware('throttle:10,1')->name('report');
     });
+
+    Route::post('m/{message}/report', [ChatMessageController::class, 'report'])->whereNumber('message')
+        ->middleware(['approved', 'throttle:10,1'])->name('report');
 
     // A channel's moderators (each action checks that channel).
     Route::middleware(['staff.2fa', 'throttle:60,1'])->group(function () {

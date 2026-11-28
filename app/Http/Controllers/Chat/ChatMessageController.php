@@ -56,7 +56,7 @@ class ChatMessageController extends Controller
         $user = $request->user();
         [$model, $channel] = $this->find($user, $message);
 
-        abort_unless($model->user_id === $user->id && ! $model->isFromBot() && ! $model->isHidden() && $user->isApproved(), 403);
+        abort_unless($model->user_id === $user->id && ! $model->isFromBot() && ! $model->isHidden() && $this->chat()->canPost($user, $channel), 403);
 
         $data = $request->validate([
             'message' => ['required', 'string', 'max:'.ChatMessage::MAX_LENGTH],

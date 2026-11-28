@@ -28,7 +28,7 @@ class ChatPresenceController extends Controller
         $channel = $this->channel($user, $slug);
         $character = null;
 
-        if ($user->isApproved()) {
+        if ($this->chat()->canPost($user, $channel)) {
             try {
                 $character = $speakAs->resolve($user, $channel, $request->string('as')->toString());
             } catch (ValidationException) {
