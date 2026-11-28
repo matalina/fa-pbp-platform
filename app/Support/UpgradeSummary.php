@@ -109,12 +109,12 @@ class UpgradeSummary
      * The logins that hold these MyBB uids: as the login's own uid, or as
      * the owner of the character with that uid.
      *
-     * @param  list<int|string>  $uids
+     * @param  array<mixed>  $uids
      * @return Collection<int, User>
      */
     private function loginsFor(array $uids): Collection
     {
-        $uids = array_map('intval', $uids);
+        $uids = array_map(fn (mixed $uid) => (int) $uid, $uids);
         $owners = Character::query()->whereIn('id', $uids)->whereNotNull('user_id')->pluck('user_id');
 
         return User::query()->where(fn ($q) => $q->whereIn('mybb_uid', $uids)->orWhereIn('id', $owners))

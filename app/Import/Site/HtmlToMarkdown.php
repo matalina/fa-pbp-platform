@@ -133,7 +133,8 @@ class HtmlToMarkdown
     private function inline(DOMNode $node): string
     {
         if ($node instanceof DOMText) {
-            return $this->escape((string) preg_replace('/\s+/', ' ', $node->data));
+            // The forum's Markdown has no backslash escapes, so text stays as it is.
+            return (string) preg_replace('/\s+/', ' ', $node->data);
         }
 
         if (! $node instanceof DOMElement) {
@@ -207,13 +208,5 @@ class HtmlToMarkdown
     private function url(string $url): string
     {
         return str_replace([' ', '(', ')'], ['%20', '%28', '%29'], $url);
-    }
-
-    /**
-     * Characters that would start Markdown or BBCode by accident.
-     */
-    private function escape(string $text): string
-    {
-        return (string) preg_replace('/([\\\\*_`\[\]])/', '\\\\$1', $text);
     }
 }

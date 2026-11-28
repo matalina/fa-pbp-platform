@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Support\UpgradeSummary;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -94,8 +95,18 @@ class Upgrade extends Command
             $this->components->info("Step {$name}: {$label}");
             $t = microtime(true);
 
+            // Each step runs in a process of its own, as it would by hand:
+            // nothing one import remembers in memory leaks into the next.
+            $argv = [PHP_BINARY, base_path('artisan'), $command, '--no-interaction'];
+
+            foreach ($arguments as $option => $value) {
+                $argv[] = $value === true ? $option : "{$option}={$value}";
+            }
+
             try {
-                $code = $this->call($command, $arguments);
+                $code = Process::forever()->path(base_path())
+                    ->run($argv, fn (string $type, string $output) => $this->output->write($output))
+                    ->exitCode() ?? self::FAILURE;
             } catch (Throwable $e) {
                 $this->components->error("{$label} failed: ".$e->getMessage());
                 $code = self::FAILURE;

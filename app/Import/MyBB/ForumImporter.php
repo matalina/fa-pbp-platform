@@ -359,6 +359,21 @@ class ForumImporter
         $this->report->set('images_found', count($urls));
 
         if (! $downloads) {
+            // Nothing is fetched, but images an earlier run brought home
+            // still point at their copies.
+            foreach (array_chunk(array_keys($wanted), 500) as $chunk) {
+                $fetched = DB::table('import_fetches')->where('status', 'ok')->whereNotNull('upload_id')
+                    ->whereIn('url_hash', array_map('sha1', $chunk))->get(['url', 'upload_id']);
+                $uploads = Upload::query()->whereIn('id', $fetched->pluck('upload_id'))->get()->keyBy('id');
+
+                foreach ($fetched as $row) {
+                    if ($uploads->has((int) $row->upload_id) && isset($wanted[(string) $row->url])) {
+                        $this->images[(string) $row->url] = $uploads[(int) $row->upload_id]->url();
+                        unset($wanted[(string) $row->url]);
+                    }
+                }
+            }
+
             $this->report->set('images_not_downloaded', count($wanted));
 
             return;

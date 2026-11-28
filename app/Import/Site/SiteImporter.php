@@ -404,7 +404,7 @@ class SiteImporter
     }
 
     /**
-     * @param  Collection<string, stdClass>  $pages
+     * @param  Collection<array-key, stdClass>  $pages
      */
     private function fetchImages(Collection $pages, bool $fetch, bool $retry): void
     {
