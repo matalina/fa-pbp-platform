@@ -9,6 +9,7 @@ use App\Formatting\PostFormatter;
 use App\Http\Controllers\Controller;
 use App\Mentions\Mentions;
 use App\Models\Character;
+use App\Models\Conversation;
 use App\Models\Draft;
 use App\Models\Post;
 use App\Models\Thread;
@@ -109,6 +110,9 @@ class EditorController extends Controller
                 [$where, $url] = match ($kind) {
                     'forum' => ['New thread', "/forums/{$id}/new"],
                     'thread' => ['Reply to '.(Thread::query()->whereKey((int) $id)->value('subject') ?? 'a thread'), "/forums/t/{$id}/last"],
+                    'pm' => ['New private message', '/messages/new'],
+                    'conversation' => ['Message in '.(Conversation::query()->whereKey((int) $id)->value('subject') ?? 'a conversation'), "/messages/{$id}/last"],
+                    'message' => ['Edit of a private message', "/messages/m/{$id}"],
                     default => ['Edit of a post', "/forums/p/{$id}"],
                 };
 

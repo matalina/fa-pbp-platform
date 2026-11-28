@@ -31,6 +31,7 @@ import {
     faCopy,
     faDesktop,
     faEllipsis,
+    faEnvelope,
     faEnvelopeOpenText,
     faEye,
     faEyeSlash,
@@ -153,6 +154,7 @@ export const ListIcon = icon(faList);
 export const Flag = icon(faFlag);
 export const ShieldIcon = icon(faShieldHalved);
 export const Letter = icon(faEnvelopeOpenText);
+export const Envelope = icon(faEnvelope);
 export const Palette = icon(faPalette);
 export const Paperclip = icon(faPaperclip);
 export const Pen = icon(faPen);

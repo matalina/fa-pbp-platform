@@ -14,7 +14,6 @@ enum NotificationKind: string
     case Reply = 'reply';
     case Mention = 'mention';
     case Quote = 'quote';
-    /** Private messages arrive in a later phase; the kind is ready. */
     case Message = 'message';
     case Character = 'character';
     case Account = 'account';

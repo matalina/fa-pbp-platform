@@ -5,6 +5,8 @@ namespace App\Notifications;
 use App\Enums\NotificationKind;
 use App\Forums\Identity;
 use App\Forums\PostAudience;
+use App\Messages\MessageNotifications;
+use App\Models\Conversation;
 use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Database\Eloquent\Collection;
@@ -74,8 +76,9 @@ class NotificationPresenter
             NotificationKind::Character => $notification->character !== null && $notification->character->user_id === $user->id,
             NotificationKind::Queue => $user->can('review-queue'),
             NotificationKind::Report => $user->can('moderate-any'),
-            // Private messages check their participants in their own phase.
-            NotificationKind::Account, NotificationKind::Message => true,
+            // Still in the conversation, and not muted.
+            NotificationKind::Message => app(MessageNotifications::class)->stillVisible($user, $notification),
+            NotificationKind::Account => true,
         };
     }
 
@@ -109,7 +112,7 @@ class NotificationPresenter
             NotificationKind::Account => 'Staff approved your account. Welcome to The First Age!',
             NotificationKind::Queue => $this->queueText($notification),
             NotificationKind::Report => Identity::accountName($notification->actorUser)." reported a post in {$thread}",
-            NotificationKind::Message => (string) ($data['title'] ?? 'New private message'),
+            NotificationKind::Message => app(MessageNotifications::class)->text($notification, $this->conversation($notification)),
         };
 
         if ($notification->kind === NotificationKind::Character && is_string($data['note'] ?? null) && $data['note'] !== '') {
@@ -125,6 +128,13 @@ class NotificationPresenter
             'unread' => $notification->read_at === null,
             'at' => $notification->updated_at?->toIso8601String(),
         ];
+    }
+
+    private function conversation(UserNotification $notification): ?Conversation
+    {
+        $id = $notification->data['conversation_id'] ?? null;
+
+        return is_int($id) ? Conversation::query()->find($id) : null;
     }
 
     private function queueText(UserNotification $notification): string

@@ -75,3 +75,4 @@ require __DIR__.'/notifications.php';
 require __DIR__.'/mentions.php';
 require __DIR__.'/online.php';
 require __DIR__.'/discord.php';
+require __DIR__.'/messages.php';

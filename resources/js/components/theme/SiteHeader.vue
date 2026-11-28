@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
+import MessagesLink from '@/components/theme/MessagesLink.vue';
 import NotificationBell from '@/components/theme/NotificationBell.vue';
 import SiteLogo from '@/components/theme/SiteLogo.vue';
 import {
@@ -107,6 +108,7 @@ const iconButton =
                     <Moon v-else class="size-[18px]" />
                 </button>
 
+                <MessagesLink v-if="user" />
                 <NotificationBell v-if="user" />
 
                 <DropdownMenu v-if="user">

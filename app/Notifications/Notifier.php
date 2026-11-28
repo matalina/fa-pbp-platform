@@ -145,6 +145,14 @@ class Notifier
             ->get();
     }
 
+    /**
+     * Tells the member's open pages their unread count changed.
+     */
+    public function touch(int $userId): void
+    {
+        $this->changed($userId);
+    }
+
     private function changed(int $userId): void
     {
         event(new NotificationsChanged($userId, UserNotification::query()->unread()->where('user_id', $userId)->count()));

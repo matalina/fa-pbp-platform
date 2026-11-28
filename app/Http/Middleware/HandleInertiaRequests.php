@@ -6,6 +6,7 @@ use App\Enums\ApprovalStatus;
 use App\Enums\CharacterStatus;
 use App\Enums\Permission;
 use App\Forums\ForumAccess;
+use App\Messages\Inbox;
 use App\Models\Character;
 use App\Models\ClaimRequest;
 use App\Models\Report;
@@ -106,6 +107,10 @@ class HandleInertiaRequests extends Middleware
             // The bell's unread count (it then updates live).
             'notifications' => fn () => $request->user() !== null
                 ? ['unread' => app(Notifier::class)->unreadCount($request->user())]
+                : null,
+            // Conversations with unread private messages, for the header.
+            'messages' => fn () => $request->user() !== null
+                ? ['unread' => app(Inbox::class)->unreadCount($request->user())]
                 : null,
             // Live updates: the Reverb app key (public by design) for signed-in members.
             'realtime' => fn () => $request->user() !== null && config('broadcasting.default') === 'reverb' && config('broadcasting.connections.reverb.key')
