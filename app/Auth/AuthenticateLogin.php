@@ -5,6 +5,7 @@ namespace App\Auth;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Signs a member in with their username or email address plus password.
@@ -29,6 +30,12 @@ class AuthenticateLogin
         }
 
         $user = $this->resolve($request);
+
+        // A banned login is told so, but only once its password is right.
+        if ($user?->banned_at !== null) {
+            throw ValidationException::withMessages(['login' => 'This account is banned.']);
+        }
+
         $request->attributes->set(self::RESOLVED, $user);
 
         return $user;

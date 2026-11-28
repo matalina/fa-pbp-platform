@@ -8,6 +8,7 @@ use App\Enums\Permission;
 use App\Models\ChatChannel;
 use App\Models\ChatRestriction;
 use App\Models\User;
+use App\Moderation\Suspensions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -156,6 +157,13 @@ class ChatAccess
             return $main !== null && $user->approval_status === ApprovalStatus::Pending
                 ? "Until staff approve your account, you can chat in {$main->name}."
                 : 'You can chat once staff approve your account.';
+        }
+
+        // A site-wide suspension from chat (staff can't be suspended).
+        $suspension = app(Suspensions::class)->blocking($user, 'chat');
+
+        if ($suspension !== null) {
+            return app(Suspensions::class)->message($suspension, 'chat', $user->timezone);
         }
 
         if ($this->moderatesChannel($user, $channel)) {

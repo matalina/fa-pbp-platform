@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountApproved;
+use App\Http\Middleware\EnsureNotBanned;
+use App\Http\Middleware\EnsureNotSuspended;
 use App\Http\Middleware\EnsureWelcomed;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -26,9 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'approved' => EnsureAccountApproved::class,
             'staff.2fa' => RequireStaffTwoFactor::class,
+            'not-suspended' => EnsureNotSuspended::class,
         ]);
 
         $middleware->web(append: [
+            EnsureNotBanned::class,
             HandleAppearance::class,
             TrackVisit::class,
             TrackOnline::class,

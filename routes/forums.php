@@ -36,7 +36,7 @@ Route::middleware(NoIndex::class)->prefix('forums')->name('forums.')->group(func
         Route::put('t/{thread}/subscription', [ThreadListController::class, 'subscribe'])->whereNumber('thread')->name('threads.subscription');
         Route::get('threads/lookup', [StorylineController::class, 'lookup'])->middleware('throttle:120,1')->name('threads.lookup');
 
-        Route::middleware(['approved', 'throttle:30,1'])->group(function () {
+        Route::middleware(['approved', 'not-suspended:posting', 'throttle:30,1'])->group(function () {
             Route::get('{forum}/new', [PostingController::class, 'create'])->whereNumber('forum')->name('threads.create');
             Route::post('{forum}/threads', [PostingController::class, 'store'])->whereNumber('forum')->name('threads.store');
             Route::post('t/{thread}/reply', [PostingController::class, 'reply'])->whereNumber('thread')->name('threads.reply');
