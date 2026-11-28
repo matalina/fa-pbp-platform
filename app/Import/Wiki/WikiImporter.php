@@ -2,6 +2,7 @@
 
 namespace App\Import\Wiki;
 
+use App\Characters\ProfileWriter;
 use App\Formatting\PostFormatter;
 use App\Import\MyBB\LinkRewriter;
 use App\Import\MyBB\RemoteFiles;
@@ -56,7 +57,7 @@ class WikiImporter
 
     private bool $dry = false;
 
-    public function __construct(private PageWriter $writer, private RemoteFiles $files, private PostFormatter $formatter) {}
+    public function __construct(private PageWriter $writer, private RemoteFiles $files, private PostFormatter $formatter, private ProfileWriter $profiles) {}
 
     /**
      * @param  array{dry_run?: bool, fetch?: bool, retry_failed?: bool}  $options
@@ -794,17 +795,27 @@ class WikiImporter
     }
 
     /**
-     * Characters with a bio thread but no bio page start from the thread's
-     * first post (the old application's Biography). The thread stays linked.
+     * Characters with a bio thread but no wiki page: the thread's first
+     * post (the old application) fills the profile fields it can (only
+     * empty ones, and never a profile edited on the site), and whatever
+     * has no field (the Biography itself, family, history) becomes the
+     * bio page's blocks. The thread stays linked from the profile.
      *
      * @param  Collection<int, Character>  $characters
      */
     private function seedBiosFromThreads(Collection $characters): void
     {
-        $fresh = Character::query()->whereIn('id', $characters->keys())->get()->keyBy('id');
+        $fresh = Character::query()->whereIn('id', $characters->keys())->with('gods')->get()->keyBy('id');
 
         foreach ($fresh as $character) {
-            if ($character->bio_page_id !== null || $character->bio_thread_id === null) {
+            if ($character->bio_thread_id === null) {
+                continue;
+            }
+
+            $page = $character->bio_page_id ? WikiPage::query()->find($character->bio_page_id) : null;
+
+            // A bio from a wiki page, or one written on the site, stays as it is.
+            if ($page !== null && ($page->wp_post_id !== null || $this->editedOnSite($page))) {
                 continue;
             }
 
@@ -815,19 +826,124 @@ class WikiImporter
                 continue;
             }
 
+            $parsed = BioThreadParser::parse((string) $post->message);
+            $this->report->add('bio_threads_read');
+            $filled = $this->fillProfile($character, $parsed['fields']);
+            $this->report->add('profile_fields_filled_from_threads', $filled);
+
+            if ($filled > 0) {
+                $this->report->add('profiles_filled_from_threads');
+            }
+
+            $this->report->add($parsed['found'] === 0 ? 'bios_all_blocks' : 'bios_fields_found');
+            $html = $this->bioBlocks($parsed['sections'], $character);
+
+            if (trim(strip_tags($html, '<img>')) === '') {
+                $this->report->add('bios_nothing_left_for_blocks');
+
+                if ($page !== null && ! $this->dry) {
+                    $character->forceFill(['bio_page_id' => null])->saveQuietly();
+                    $page->delete();
+                }
+
+                continue;
+            }
+
             $this->report->add('bios_from_threads');
 
             if ($this->dry) {
                 continue;
             }
 
-            $html = $this->formatter->renderText((string) $post->message, $character->id, $character->name);
-            $page = new WikiPage(['kind' => WikiPage::BIO]);
-            $owner = $character->owner;
-            $this->writer->save($page, ['title' => $character->name, 'content' => $html], $owner, [
+            if ($page !== null) {
+                $page->revisions()->delete();
+            }
+
+            $page ??= new WikiPage(['kind' => WikiPage::BIO]);
+            $this->writer->save($page, ['title' => $character->name, 'content' => $html], $character->owner, [
                 'allow_html' => false, 'at' => $post->created_at, 'is_import' => true, 'note' => 'Started from the bio thread',
             ]);
             $character->forceFill(['bio_page_id' => $page->id])->saveQuietly();
         }
+    }
+
+    /**
+     * Fills a character's empty profile fields; returns how many it filled.
+     *
+     * @param  array<string, mixed>  $fields
+     */
+    private function fillProfile(Character $character, array $fields): int
+    {
+        if ($character->profile_edited_at !== null) {
+            return 0;
+        }
+
+        $data = [];
+
+        foreach ($fields as $field => $value) {
+            $empty = match ($field) {
+                'gods' => $character->gods->isEmpty(),
+                'is_channeler', 'is_reborn' => ! $character->{$field},
+                default => $character->{$field} === null || $character->{$field} === '',
+            };
+
+            if ($empty) {
+                $data[$field] = $value instanceof \BackedEnum ? $value->value : $value;
+            }
+        }
+
+        // The flags only count when they came with something.
+        $count = count(array_diff_key($data, array_flip(['is_channeler', 'is_reborn'])));
+
+        if ($count > 0 && ! $this->dry) {
+            $this->profiles->save($character, $data, null, isImport: true);
+        }
+
+        return $count;
+    }
+
+    /**
+     * The bio page from what had no field: a short "Label: value" stays a
+     * line, a longer part gets its label as a heading. The Biography needs
+     * no heading of its own (the profile already has one).
+     *
+     * @param  list<array{label: string|null, text: string}>  $sections
+     */
+    private function bioBlocks(array $sections, Character $character): string
+    {
+        // Runs of short "Label: value" lines become one paragraph each run.
+        $parts = [];
+
+        foreach ($sections as $section) {
+            $label = $section['label'];
+            $text = trim($section['text']);
+            $short = ! str_contains($text, "\n") && mb_strlen(BioThreadParser::plain($text)) <= 120;
+            $last = array_key_last($parts);
+
+            if ($label !== null && $short) {
+                $line = "[b]{$label}:[/b] {$text}";
+
+                if ($last !== null && $parts[$last]['lines']) {
+                    $parts[$last]['text'] .= "\n".$line;
+                } else {
+                    $parts[] = ['heading' => null, 'text' => $line, 'lines' => true];
+                }
+
+                continue;
+            }
+
+            $heading = $label !== null && ! in_array(mb_strtolower($label), ['biography', 'bio', 'the story goes', 'background'], true)
+                ? rtrim($label, ':') : null;
+            $parts[] = ['heading' => $heading, 'text' => $text, 'lines' => false];
+        }
+
+        $html = '';
+
+        foreach ($parts as $part) {
+            $html .= ($part['heading'] !== null ? '<h2>'.e($part['heading']).'</h2>' : '')
+                .$this->formatter->renderText($part['text'], $character->id, $character->name);
+        }
+
+        return $html;
     }
 }

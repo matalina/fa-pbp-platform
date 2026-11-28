@@ -102,7 +102,19 @@ beforeEach(function () {
 
     $forum = Forum::factory()->create();
     $this->thread = Thread::factory()->create(['forum_id' => $forum->id, 'subject' => 'Quill Example']);
-    $post = Post::factory()->create(['thread_id' => $this->thread->id, 'forum_id' => $forum->id, 'user_id' => $this->player->id, 'character_id' => $this->noWiki->id, 'message' => 'Quill grew up by the river.']);
+    $post = Post::factory()->create(['thread_id' => $this->thread->id, 'forum_id' => $forum->id, 'user_id' => $this->player->id, 'character_id' => $this->noWiki->id, 'message' => 'Quill Example
+
+[b]Age:[/b] 29
+[b]Origin:[/b] Kazan
+Birthday: March 3
+
+[b]Psychological Description:[/b] Quiet and careful.
+
+[b]Current Strength:[/b] 12
+
+[b]Biography:[/b]
+Quill grew up by the river.
+Later the city called.']);
     $this->thread->forceFill(['first_post_id' => $post->id])->save();
     $this->noWiki->forceFill(['bio_thread_id' => $this->thread->id])->save();
     $this->hidden = Thread::factory()->create(['forum_id' => $forum->id]);
@@ -175,7 +187,18 @@ test('the import brings the wiki across: pages, images, bios, past lives and Myt
     expect(CharacterThread::query()->where('character_id', $zora->id)->sole()->thread_id)->toBe($this->hidden->id);
 
     // Quill has no wiki page: the bio starts from the bio thread.
-    expect(WikiPage::query()->find($this->noWiki->fresh()->bio_page_id)?->content)->toContain('Quill grew up by the river.');
+    // What fits a field fills it; the rest becomes the bio page.
+    $quill = $this->noWiki->fresh();
+    expect($quill->age)->toBe('29')
+        ->and($quill->origin)->toBe('Kazan')
+        ->and($quill->psychological_description)->toBe('Quiet and careful.')
+        ->and($quill->current_strength)->toBe(12)
+        ->and($quill->is_channeler)->toBeTrue()
+        ->and($report->get('profile_fields_filled_from_threads'))->toBe(4)
+        ->and(WikiPage::query()->find($quill->bio_page_id)?->content)->toContain('Quill grew up by the river.')
+        ->toContain('Birthday')
+        ->not->toContain('Kazan')
+        ->not->toContain('Biography');
 
     // The past life names Zora exactly, so it links.
     $elder = WikiPage::query()->where('slug', 'elder-zora')->sole();
