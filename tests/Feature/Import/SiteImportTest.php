@@ -61,6 +61,11 @@ beforeEach(function () {
         $t->unsignedBigInteger('object_id');
         $t->unsignedBigInteger('term_taxonomy_id');
     });
+    $wp->create('wp_terms', function (Blueprint $t) {
+        $t->id('term_id');
+        $t->string('name');
+        $t->string('slug');
+    });
 
     $this->editor = User::factory()->create(['email' => 'editor@example.test', 'name' => 'Editor']);
     $db = DB::connection('wp_fake');
