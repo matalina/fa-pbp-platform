@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Search\Areas\AccountSearch;
 use App\Search\Areas\CharacterSearch;
 use App\Search\Areas\ForumSearch;
+use App\Search\Areas\MessageSearch;
 
 /**
  * The site search: one box over every area except chat. Add an area (the
@@ -19,6 +20,7 @@ class Search
         ForumSearch::class,
         CharacterSearch::class,
         AccountSearch::class,
+        MessageSearch::class,
     ];
 
     /**
