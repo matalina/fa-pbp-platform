@@ -7,7 +7,11 @@ import SiteHeader from '@/components/theme/SiteHeader.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { User } from '@/types';
 
-const page = usePage<{ auth: { user: User | null } }>();
+const page = usePage<{
+    auth: { user: User | null };
+    suspension?: string | null;
+}>();
+const suspension = computed(() => page.props.suspension ?? null);
 const status = computed(() => page.props.auth.user?.approval_status ?? null);
 const note = computed(() => page.props.auth.user?.approval_note ?? null);
 </script>
@@ -30,6 +34,15 @@ const note = computed(() => page.props.auth.user?.approval_note ?? null);
             <p v-else class="mx-auto max-w-[1240px] px-4 py-3 text-sm sm:px-6">
                 Staff did not approve this account.
                 <template v-if="note">Their note: {{ note }}</template>
+            </p>
+        </div>
+        <div
+            v-if="suspension"
+            role="status"
+            class="border-b border-line bg-amber-bg text-amber-ink"
+        >
+            <p class="mx-auto max-w-[1240px] px-4 py-3 text-sm sm:px-6">
+                {{ suspension }}
             </p>
         </div>
         <main

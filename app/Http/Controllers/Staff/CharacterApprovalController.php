@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Character;
 use App\Models\CharacterEvent;
 use App\Models\User;
+use App\Moderation\ModerationLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -74,10 +75,11 @@ class CharacterApprovalController extends Controller
     /**
      * The bypass flag: this account's characters skip the queue.
      */
-    public function bypass(Request $request, User $user): RedirectResponse
+    public function bypass(Request $request, User $user, ModerationLog $log): RedirectResponse
     {
         $data = $request->validate(['bypass' => ['required', 'boolean']]);
         $user->forceFill(['bypass_approval' => $data['bypass']])->save();
+        $log->record($request->user(), $data['bypass'] ? 'bypass.on' : 'bypass.off', null, null, [], $user->id);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $data['bypass']
             ? "{$user->name}'s new characters are approved straight away."

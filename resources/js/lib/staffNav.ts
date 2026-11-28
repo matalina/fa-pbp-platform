@@ -70,9 +70,28 @@ export function staffNav(
             ].filter(Boolean) as StaffNavItem[],
         },
         {
+            title: 'People',
+            items: [
+                (staff?.isStaff || isAdmin) && {
+                    title: 'Members',
+                    href: '/staff/members',
+                },
+                staff?.manageForums && {
+                    title: 'Groups',
+                    href: '/admin/groups',
+                },
+                isAdmin && { title: 'Merge accounts', href: '/admin/merge' },
+                isAdmin && {
+                    title: 'Audit log',
+                    href: '/moderation/log?area=admin',
+                },
+            ].filter(Boolean) as StaffNavItem[],
+        },
+        {
             title: 'Site',
             items: [
                 isAdmin && { title: 'Site settings', href: '/admin/settings' },
+                isAdmin && { title: 'Forum setup', href: '/admin/forums' },
                 staff?.isStaff && {
                     title: 'Chat channels',
                     href: '/staff/chat',

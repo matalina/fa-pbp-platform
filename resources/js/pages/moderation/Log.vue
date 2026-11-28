@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import PageLinks from '@/components/forums/PageLinks.vue';
 import PageHead from '@/components/PageHead.vue';
 import { useDates } from '@/composables/useDates';
@@ -22,7 +22,7 @@ type Entry = {
 const props = defineProps<{
     entries: Entry[];
     pagination: Pagination;
-    filters: { q: string; action: string };
+    filters: { q: string; action: string; area: string };
     actions: { value: string; label: string }[];
 }>();
 
@@ -32,7 +32,11 @@ const action = ref(props.filters.action);
 function search(): void {
     router.get(
         '/moderation/log',
-        { q: q.value || undefined, action: action.value || undefined },
+        {
+            q: q.value || undefined,
+            action: action.value || undefined,
+            area: props.filters.area || undefined,
+        },
         { preserveState: true },
     );
 }
@@ -52,6 +56,21 @@ function detail(e: Entry): string | null {
         return `from “${d.from_subject}”`;
     }
 
+    if (typeof d.group === 'string') {
+        return `group: ${d.group}`;
+    }
+
+    if (typeof d.forum === 'string') {
+        return `forum: ${d.forum}`;
+    }
+
+    if (Array.isArray(d.scopes)) {
+        const until =
+            typeof d.until === 'string' ? ` until ${format(d.until)}` : '';
+
+        return `${d.scopes.join(', ')}${until}`;
+    }
+
     if (typeof d.subject === 'string') {
         return `“${d.subject}” (${d.posts ?? '?'} posts)`;
     }
@@ -60,19 +79,25 @@ function detail(e: Entry): string | null {
 }
 
 const { format } = useDates();
+const audit = computed(() => props.filters.area === 'admin');
+const heading = computed(() => (audit.value ? 'Audit log' : 'Moderation log'));
 </script>
 
 <template>
-    <PageHead title="Moderation log" />
+    <PageHead :title="heading" />
 
     <div class="flex flex-col gap-6">
         <div>
-            <p class="fa-kicker">Moderation</p>
+            <p class="fa-kicker">{{ audit ? 'Admin' : 'Moderation' }}</p>
             <h1 class="fa-heading m-0 text-[36px] leading-none sm:text-[44px]">
-                Moderation log
+                {{ heading }}
             </h1>
             <p class="mt-2 max-w-[70ch] text-subtle">
-                Every moderator action, with who, what, when and why.
+                {{
+                    audit
+                        ? 'Every change to members, groups, forums and settings, with who and when.'
+                        : 'Every moderator action, with who, what, when and why.'
+                }}
             </p>
         </div>
 

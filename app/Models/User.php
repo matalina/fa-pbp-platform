@@ -65,6 +65,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $hide_online
  * @property Carbon|null $welcomed_at
  * @property int|null $merged_into_id
+ * @property Carbon|null $banned_at
+ * @property string|null $ban_reason
+ * @property int|null $banned_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -105,6 +108,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'notifications_off' => 'array',
             'hide_online' => 'boolean',
             'welcomed_at' => 'datetime',
+            'banned_at' => 'datetime',
         ];
     }
 

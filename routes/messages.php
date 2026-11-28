@@ -23,11 +23,11 @@ Route::middleware(['auth', 'verified', NoIndex::class])->prefix('messages')->nam
     Route::post('{conversation}/leave', [ParticipantController::class, 'leave'])->whereNumber('conversation')->name('leave');
 
     Route::middleware(['approved', 'throttle:30,1'])->group(function () {
-        Route::get('new', [ConversationController::class, 'create'])->name('create');
-        Route::post('/', [ConversationController::class, 'store'])->name('store');
-        Route::post('{conversation}/reply', [MessageController::class, 'reply'])->whereNumber('conversation')->name('reply');
-        Route::patch('m/{message}', [MessageController::class, 'update'])->whereNumber('message')->name('update');
-        Route::post('{conversation}/people', [ParticipantController::class, 'add'])->whereNumber('conversation')->name('people');
+        Route::get('new', [ConversationController::class, 'create'])->middleware('not-suspended:messages')->name('create');
+        Route::post('/', [ConversationController::class, 'store'])->middleware('not-suspended:messages')->name('store');
+        Route::post('{conversation}/reply', [MessageController::class, 'reply'])->whereNumber('conversation')->middleware('not-suspended:messages')->name('reply');
+        Route::patch('m/{message}', [MessageController::class, 'update'])->whereNumber('message')->middleware('not-suspended:messages')->name('update');
+        Route::post('{conversation}/people', [ParticipantController::class, 'add'])->whereNumber('conversation')->middleware('not-suspended:messages')->name('people');
         Route::post('m/{message}/report', [MessageReportController::class, 'store'])->whereNumber('message')->name('report');
     });
 });
