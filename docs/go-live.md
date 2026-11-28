@@ -218,24 +218,33 @@ of the files they went into saved next to them
 
 ## Rehearsal
 
-Rehearsed on Ouroboros with a fresh install (its own checkout and empty
-database) against the newest live dump, loaded into a database of its
-own, downloading every image from the live sites:
+Rehearsed on Ouroboros on 28 Nov 2026 with `main`, as a fresh install
+(its own checkout, `APP_ENV=production`, an empty database), against the
+newest live dump loaded into a database of its own, downloading every
+image from the live sites:
 
-| Step                                  | Time                 |
-| ------------------------------------- | -------------------- |
-| migrate                               | 6 s                  |
-| accounts                              | 0.2 s                |
-| forums (and their images)             | 2 min 22 s           |
-| profiles                              | 4 s                  |
-| wiki, bios, past lives (8,180 images) | 14 min 5 s           |
-| site pages and news                   | 6 s                  |
-| forums again (media links)            | 8 s                  |
-| private messages                      | 5 s                  |
-| **Total**                             | **about 17 minutes** |
+| Step                                  | Time           |
+| ------------------------------------- | -------------- |
+| migrate                               | 7 s            |
+| accounts                              | 0.4 s          |
+| forums (and their images)             | 2 min 38 s     |
+| profiles                              | 4 s            |
+| wiki, bios, past lives (8,180 images) | 13 min 59 s    |
+| site pages and news                   | 6 s            |
+| forums again (media links)            | 6 s            |
+| private messages                      | 5 s            |
+| **Total**                             | **17 min 4 s** |
 
-A second run with the images already downloaded takes a few minutes.
-The counts are in the pull request that added this runbook.
+Running it again (`--skip-downloads`) took 31 seconds and changed no
+counts.
+
+What it imported: 83 logins, 238 characters, 37 forums and categories,
+1,927 threads (32 of them news), 23,674 posts, 674 subscriptions, 1,079
+conversations with 7,125 messages, 552 wiki pages (206 past lives), 214
+bio pages, 12 site pages, 62 wiki categories, 322 comments and 9,232
+files; 121 files couldn't be fetched. Left for review: 6 login folds, 32
+Statistics rows, 14 character wiki pages and 91 past lives. Admins:
+akddev and Ascendancy; Thalia and Nox edit every page without admin.
 
 ## Later: the main domain
 
