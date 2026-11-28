@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import Comments from '@/components/Comments.vue';
+import type { CommentList } from '@/components/Comments.vue';
 import PageHead from '@/components/PageHead.vue';
 import { useDates } from '@/composables/useDates';
 import type { WikiPageView } from '@/types/wiki';
@@ -13,6 +15,7 @@ defineProps<{
     page: WikiPageView;
     related: { title: string; url: string }[];
     canEdit: boolean;
+    comments: CommentList;
 }>();
 
 const { formatDate } = useDates();
@@ -140,6 +143,8 @@ const aside =
 
             <!-- eslint-disable-next-line vue/no-v-html -- cleaned and rendered on the server -->
             <div class="fa-wiki" v-html="page.html" />
+
+            <Comments :comments="comments" class="mt-8" />
         </article>
 
         <aside class="sticky top-4 flex flex-[1_1_300px] flex-col gap-5">

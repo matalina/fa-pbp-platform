@@ -20,3 +20,7 @@ test('the bio thread parser reads the application into fields and leaves the sto
         ->and(array_column($out['sections'], 'label'))->toBe(['Mother', 'Biography'])
         ->and($out['sections'][1]['text'])->toBe("A long road.\nAnother line.");
 });
+
+test('labels with an ampersand still find their field', function () {
+    expect(BioThreadParser::parse('[b]Powers & Supernatural Powers:[/b] Sentient')['fields'])->toBe(['powers' => 'Sentient']);
+});

@@ -3,6 +3,7 @@
 namespace App\Characters;
 
 use App\Formatting\PostFormatter;
+use App\Forums\ForumAccess;
 use App\Forums\Identity;
 use App\Models\Character;
 use App\Models\CharacterEvent;
@@ -75,7 +76,7 @@ class CharacterPresenter
                 ? $this->formatter->renderText($character->signature, $character->id, $character->name)
                 : null,
             'colours' => ['light' => $character->speech_color_light, 'dark' => $character->speech_color_dark],
-            'bioThread' => $character->bioThread
+            'bioThread' => $character->bioThread && ($forum = app(ForumAccess::class)->find($character->bioThread->forum_id)) && app(ForumAccess::class)->canView($viewer, $forum)
                 ? ['url' => $character->bioThread->url(), 'subject' => $character->bioThread->subject]
                 : null,
             'approvedAt' => $character->approved_at?->toIso8601String(),

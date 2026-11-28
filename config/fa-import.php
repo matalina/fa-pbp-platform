@@ -86,6 +86,11 @@ return [
 
         // Characters with no wiki page start their bio from their bio thread.
         'seed_bios_from_threads' => true,
+
+        // Bios live on characters, not in a forum: the rest of each bio
+        // thread joins the character's bio, replies become comments on it,
+        // NPC bios become wiki pages, and the Biographies forum is archived.
+        'merge_bio_threads' => true,
     ],
 
     'files' => [

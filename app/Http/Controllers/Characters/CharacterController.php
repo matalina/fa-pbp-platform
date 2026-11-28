@@ -7,12 +7,14 @@ use App\Characters\CharacterWorkflow;
 use App\Characters\ClaimedGods;
 use App\Characters\ProfileWriter;
 use App\Characters\StoryList;
+use App\Comments\Comments;
 use App\Enums\ChannelerLevel;
 use App\Enums\CharacterStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CharacterProfileRequest;
 use App\Models\Character;
 use App\Models\CharacterEvent;
+use App\Models\Comment;
 use App\Models\ProfileOption;
 use App\Models\WikiPage;
 use App\Wiki\WikiPresenter;
@@ -92,6 +94,7 @@ class CharacterController extends Controller
                 'historyUrl' => "/characters/{$character->id}/bio/history",
             ] : null,
             'pastLives' => $wiki->pastLives($character),
+            'comments' => fn () => app(Comments::class)->forPage(Comment::CHARACTER, $character->id, $user),
             'legacyWiki' => $character->legacy_wiki_slug ? '/wiki/'.$character->legacy_wiki_slug : null,
             'tab' => $request->query('tab') === 'story' ? 'story' : 'profile',
             'story' => fn () => $story->forCharacter($user, $character, $curator),

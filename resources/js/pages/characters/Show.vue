@@ -2,6 +2,8 @@
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import CharacterHistory from '@/components/characters/CharacterHistory.vue';
+import Comments from '@/components/Comments.vue';
+import type { CommentList } from '@/components/Comments.vue';
 import PageHead from '@/components/PageHead.vue';
 import { useDates } from '@/composables/useDates';
 import type {
@@ -22,6 +24,7 @@ const props = defineProps<{
         age: string | null;
     }[];
     legacyWiki: string | null;
+    comments: CommentList;
     tab: 'profile' | 'story';
     story: (StoryThread & { curation: 'added' | 'hidden' | null })[];
     can: {
@@ -653,6 +656,8 @@ const tabClass = (active: boolean) => [
                 </p>
             </form>
         </section>
+
+        <Comments :comments="comments" />
 
         <CharacterHistory v-if="history" :events="history" />
     </div>

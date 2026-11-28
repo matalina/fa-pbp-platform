@@ -18,6 +18,7 @@ use App\Models\Post;
 use App\Models\Thread;
 use App\Notifications\Notifier;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -175,6 +176,11 @@ class ThreadController extends Controller
     {
         $model = Thread::query()->with(['user', 'character'])->find($thread);
         $forum = $model ? $this->access->find($model->forum_id) : null;
+
+        // A bio thread now lives on its character (an NPC bio on its wiki page).
+        if ($model?->redirect_to !== null && ($forum === null || ! $this->access->canView($request->user(), $forum))) {
+            throw new HttpResponseException(redirect($model->redirect_to, 301));
+        }
 
         abort_if(
             $model === null || $forum === null

@@ -62,7 +62,8 @@ class BioThreadParser
         $inStory = false;
 
         foreach ($m as $hit) {
-            $label = strtolower((string) preg_replace('/\s+/', ' ', trim($hit[2][0])));
+            // "Powers & Supernatural Powers" is "powers and supernatural powers".
+            $label = strtolower((string) preg_replace(['/\s*&\s*/', '/\s+/'], [' and ', ' '], trim($hit[2][0])));
             $tagged = trim($hit[1][0]) !== '' || trim($hit[3][0]) !== '';
             $known = preg_match('/^(?:'.$labels.')$/i', $label) === 1;
             $heading = in_array($label, ['biography', 'history', 'bio', 'background', 'early life', 'the story goes'], true);
