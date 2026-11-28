@@ -3,9 +3,11 @@
 use App\Enums\Permission;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\AppearanceController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Staff\AccountApprovalController;
 use App\Http\Controllers\Staff\CharacterApprovalController;
 use App\Http\Controllers\Staff\ClaimRequestController;
+use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -16,11 +18,13 @@ Route::put('appearance', [AppearanceController::class, 'update'])
 
 Route::inertia('credits', 'Credits')->name('credits');
 
+// One search box for everything except chat; results are never indexed.
+Route::get('search', SearchController::class)->middleware([NoIndex::class, 'throttle:60,1'])->name('search');
+
 // Sections built in later phases; the header links to them already.
 foreach ([
     'wiki' => ['Wiki', 'The wiki moves here from WordPress in a later phase.'],
     'chat' => ['Chat', 'Built-in chat with IC and OOC channels comes in a later phase.'],
-    'search' => ['Search', 'Site-wide search comes in a later phase.'],
     'rules' => ['Rules', 'The community rules will be published here before the site opens.'],
     'terms' => ['Terms of Service', 'The Terms of Service will be published here before the site opens.'],
     'privacy' => ['Privacy', 'What The First Age stores about you, and why, will be published here before the site opens.'],

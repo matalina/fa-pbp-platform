@@ -246,6 +246,19 @@ class Mentions
     }
 
     /**
+     * The approved character (first) or account with exactly this name or
+     * also-known-as name, for filters such as search's "posted as".
+     *
+     * @return array{kind: string, id: int, name: string}|null
+     */
+    public function findExact(string $name): ?array
+    {
+        $key = User::keyFor($name);
+
+        return $key === '' ? null : ($this->exactMatches([$key])[$key] ?? null);
+    }
+
+    /**
      * @param  array<int, string>  $keys  lower-case names
      * @return array<string, array{kind: string, id: int, name: string}>
      */
