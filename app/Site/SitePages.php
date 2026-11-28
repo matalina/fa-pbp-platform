@@ -79,7 +79,7 @@ class SitePages
                     .'<li><p><a href="https://discord.gg/3pmnDdg">Discord</a>: our server.</p></li>'
                     .'<li><p><a href="/forums">The forums</a>: the story and out-of-character talk.</p></li>'
                     .'<li><p><a href="/online">Who’s online</a></p></li>'
-                    .'<li><p><a href="/contact-staff">Contact staff</a>: send the Ascendancy a private message.</p></li></ul>',
+                    .'<li><p><a href="/contact-staff">Contact staff</a>: members send a private message; visitors use the contact form.</p></li></ul>',
             ],
             'rules' => [
                 'title' => 'Rules',

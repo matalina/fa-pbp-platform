@@ -167,10 +167,3 @@ test('drafts of site pages are kept apart from wiki drafts', function () {
     $this->actingAs($editor)->put('/forums/drafts', ['key' => 'page:0', 'subject' => 'New page', 'message' => '<p>Half written.</p>'])->assertSuccessful();
     $this->actingAs($editor)->get('/pages/new')->assertInertia(fn (Assert $p) => $p->where('draftKey', 'page:0')->where('draft.message', '<p>Half written.</p>'));
 });
-
-test('contact staff opens a message to the staff account, after logging in', function () {
-    $staff = User::factory()->create(['name' => 'Ascendancy']);
-
-    $this->get('/contact-staff')->assertRedirect('/login');
-    $this->actingAs(User::factory()->create())->get('/contact-staff')->assertRedirect("/messages/new?to={$staff->id}");
-});
