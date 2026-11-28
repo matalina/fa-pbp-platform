@@ -43,53 +43,61 @@ const links = [
 
 <template>
     <footer class="border-t-2 border-brand bg-surface text-sm text-subtle">
-        <div
-            class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6"
+        <section
+            v-if="online"
+            aria-label="Who’s online"
+            class="mx-auto flex max-w-[1240px] flex-col gap-1 px-4 py-4 sm:px-6"
         >
-            <div class="flex flex-col gap-1">
+            <p
+                v-if="names && names.length > 0"
+                class="m-0"
+                data-test="online-names"
+            >
+                <span class="sr-only">Members online: </span>
+                <template v-for="(member, index) in names" :key="member.url"
+                    ><Link
+                        :href="member.url"
+                        class="font-semibold text-ink underline-offset-4 hover:text-link hover:underline"
+                        >{{ member.name }}</Link
+                    ><span v-if="member.hidden"> (hidden)</span
+                    ><template v-if="index < names.length - 1"
+                        >,
+                    </template></template
+                >
+            </p>
+            <p class="m-0" data-test="online-summary">
+                Online now: {{ online
+                }}<template v-if="page.props.auth.user">
+                    ·
+                    <Link
+                        href="/online"
+                        class="font-semibold text-link underline-offset-4 hover:underline"
+                        >Who’s online</Link
+                    ></template
+                >
+            </p>
+        </section>
+        <div :class="online ? 'border-t border-line' : ''">
+            <div
+                class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6"
+            >
                 <p class="m-0 font-mono text-xs tracking-[0.12em] uppercase">
                     The First Age · Moscow · {{ gameYear }}
                 </p>
-                <p
-                    v-if="names && names.length > 0"
-                    class="m-0"
-                    data-test="online-names"
-                >
-                    <span class="sr-only">Members online: </span>
-                    <template v-for="(member, index) in names" :key="member.url"
-                        ><Link
-                            :href="member.url"
-                            class="font-semibold text-ink underline-offset-4 hover:text-link hover:underline"
-                            >{{ member.name }}</Link
-                        ><span v-if="member.hidden"> (hidden)</span
-                        ><template v-if="index < names.length - 1"
-                            >,
-                        </template></template
+                <nav aria-label="Site information">
+                    <ul
+                        class="m-0 flex list-none flex-wrap gap-x-1 gap-y-1 p-0"
                     >
-                </p>
-                <p v-if="online" class="m-0" data-test="online-summary">
-                    Online now: {{ online
-                    }}<template v-if="page.props.auth.user">
-                        ·
-                        <Link
-                            href="/online"
-                            class="font-semibold text-link underline-offset-4 hover:underline"
-                            >Who’s online</Link
-                        ></template
-                    >
-                </p>
+                        <li v-for="link in links" :key="link.href">
+                            <Link
+                                :href="link.href"
+                                class="inline-flex min-h-11 items-center rounded px-2 font-semibold text-link underline-offset-4 hover:text-link-hover hover:underline"
+                                >{{ link.label }}</Link
+                            >
+                        </li>
+                    </ul>
+                </nav>
             </div>
-            <nav aria-label="Site information">
-                <ul class="m-0 flex list-none flex-wrap gap-x-1 gap-y-1 p-0">
-                    <li v-for="link in links" :key="link.href">
-                        <Link
-                            :href="link.href"
-                            class="inline-flex min-h-11 items-center rounded px-2 font-semibold text-link underline-offset-4 hover:text-link-hover hover:underline"
-                            >{{ link.label }}</Link
-                        >
-                    </li>
-                </ul>
-            </nav>
         </div>
     </footer>
 </template>
