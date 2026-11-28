@@ -1,0 +1,16 @@
+[Unit]
+Description=The First Age: queue worker (notifications, Discord)
+After=network.target mysql.service
+
+[Service]
+User=matalina
+Group=matalina
+WorkingDirectory=/home/matalina/projects/fa-pbp-platform
+# Exits every hour (or after a deploy: php artisan queue:restart) and
+# systemd starts a fresh one on the new code.
+ExecStart=/usr/bin/php artisan queue:work --sleep=1 --tries=3 --backoff=10 --max-time=3600
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

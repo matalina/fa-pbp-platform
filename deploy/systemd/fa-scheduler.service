@@ -1,0 +1,10 @@
+[Unit]
+Description=The First Age: scheduled tasks (php artisan schedule:run)
+After=network.target mysql.service
+
+[Service]
+Type=oneshot
+User=matalina
+Group=matalina
+WorkingDirectory=/home/matalina/projects/fa-pbp-platform
+ExecStart=/usr/bin/php artisan schedule:run --no-interaction

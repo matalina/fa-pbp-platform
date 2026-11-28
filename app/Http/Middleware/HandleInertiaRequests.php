@@ -97,6 +97,10 @@ class HandleInertiaRequests extends Middleware
                 'gameYear' => $this->settings->gameYear(),
             ],
             'staff' => fn () => $this->staffProps($request->user()),
+            // Live updates: the Reverb app key (public by design) for signed-in members.
+            'realtime' => fn () => $request->user() !== null && config('broadcasting.default') === 'reverb' && config('broadcasting.connections.reverb.key')
+                ? ['key' => (string) config('broadcasting.connections.reverb.key')]
+                : null,
         ];
     }
 }
