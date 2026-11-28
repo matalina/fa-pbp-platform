@@ -72,6 +72,15 @@ defineProps<Props>();
                 Profile lists
             </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem v-if="staff" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/staff/import-review"
+            >
+                <UserCheck class="mr-2 h-4 w-4" />
+                Import review
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">
             <Link
                 class="block w-full cursor-pointer text-ink hover:text-ink"

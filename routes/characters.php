@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use App\Http\Controllers\Characters\CharacterController;
 use App\Http\Controllers\Characters\StatisticsController;
+use App\Http\Controllers\Staff\ImportReviewController;
 use App\Http\Controllers\Staff\ProfileListController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,4 +36,18 @@ Route::middleware(['auth', 'verified', 'can:'.Permission::ApproveCharacters->val
         Route::put('{option}', [ProfileListController::class, 'update'])->name('update');
         Route::post('{option}/move', [ProfileListController::class, 'move'])->name('move');
         Route::delete('{option}', [ProfileListController::class, 'destroy'])->name('destroy');
+    });
+
+// The import's matching list, reviewed by staff before switch day.
+Route::middleware(['auth', 'verified', 'can:review-queue', 'staff.2fa'])
+    ->prefix('staff/import-review')
+    ->name('staff.import-review.')
+    ->group(function () {
+        Route::get('/', [ImportReviewController::class, 'index'])->name('index');
+        Route::post('matches/{match}', [ImportReviewController::class, 'decide'])
+            ->middleware('can:'.Permission::ApproveCharacters->value)->name('decide');
+        Route::post('folds/{fold}', [ImportReviewController::class, 'fold'])->whereNumber('fold')
+            ->middleware('can:'.Permission::ApproveAccounts->value)->name('fold');
+        Route::post('rerun', [ImportReviewController::class, 'rerun'])
+            ->middleware(['can:'.Permission::ApproveCharacters->value, 'throttle:6,1'])->name('rerun');
     });
