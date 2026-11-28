@@ -24,6 +24,14 @@ return [
         // The in-game year the story is in. Admins change it in site settings.
         'game_year' => 2047,
 
+        // The forum the home page's In Game Current Events column reads
+        // (MyBB's Current Events forum keeps its id, 9). Admins change it
+        // in site settings.
+        'current_events_forum' => 9,
+
+        // "Contact staff" opens a private message to this account.
+        'contact_account' => env('FA_CONTACT_ACCOUNT', 'Ascendancy'),
+
         // Who's online: search-engine bots, recognised by a piece of their
         // browser identification (case-insensitive). Staff edit the list.
         'online_bots' => [

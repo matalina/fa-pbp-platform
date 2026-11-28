@@ -69,6 +69,17 @@ class SiteSettings
             : (int) config('fa.defaults.game_year', 2047);
     }
 
+    /**
+     * The forum whose newest threads are the home page's In Game Current
+     * Events (the imported MyBB "Current Events" forum at launch).
+     */
+    public function currentEventsForumId(): int
+    {
+        $value = filter_var($this->get('current_events_forum'), FILTER_VALIDATE_INT);
+
+        return $value !== false && $value > 0 ? $value : (int) config('fa.defaults.current_events_forum', 9);
+    }
+
     public function defaultTimezone(): string
     {
         $value = $this->get('timezone');

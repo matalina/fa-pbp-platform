@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import CookieNotice from '@/components/theme/CookieNotice.vue';
 import SiteFooter from '@/components/theme/SiteFooter.vue';
 import SiteHeader from '@/components/theme/SiteHeader.vue';
 import { Toaster } from '@/components/ui/sonner';
@@ -39,6 +40,7 @@ const note = computed(() => page.props.auth.user?.approval_note ?? null);
             <slot />
         </main>
         <SiteFooter />
+        <CookieNotice />
         <Toaster />
     </div>
 </template>

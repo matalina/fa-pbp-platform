@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Forums\ForumAccess;
 use App\Http\Controllers\Controller;
+use App\Models\Forum;
 use App\Support\Appearance;
 use App\Support\SiteSettings;
 use App\Support\Timezones;
@@ -19,7 +21,7 @@ use Inertia\Response;
  */
 class SiteSettingsController extends Controller
 {
-    public function edit(SiteSettings $settings, Unsplash $unsplash): Response
+    public function edit(SiteSettings $settings, Unsplash $unsplash, ForumAccess $forums): Response
     {
         return Inertia::render('admin/Settings', [
             'settings' => [
@@ -27,7 +29,11 @@ class SiteSettingsController extends Controller
                 'appearance' => $settings->defaultAppearance(),
                 'timezone' => $settings->defaultTimezone(),
                 'unsplash_enabled' => (bool) $settings->get(Unsplash::SETTING, false),
+                'current_events_forum' => $settings->currentEventsForumId(),
             ],
+            // Forums that hold threads, for the home page's In Game Current Events.
+            'forums' => $forums->all()->reject(fn (Forum $f) => $f->isCategory())
+                ->map(fn (Forum $f) => ['id' => $f->id, 'name' => $f->name])->values()->all(),
             'yearRange' => [SiteSettings::MIN_GAME_YEAR, SiteSettings::MAX_GAME_YEAR],
             'timezones' => Timezones::grouped(),
             'unsplashHasKey' => $unsplash->hasKey(),
@@ -41,7 +47,12 @@ class SiteSettingsController extends Controller
             'appearance' => ['required', Rule::in(Appearance::SITE_DEFAULTS)],
             'timezone' => ['required', 'timezone:all'],
             'unsplash_enabled' => ['nullable', 'boolean'],
-        ], [], ['game_year' => 'in-game year']);
+            'current_events_forum' => ['nullable', 'integer', Rule::exists('forums', 'id')],
+        ], [], ['game_year' => 'in-game year', 'current_events_forum' => 'Current Events forum']);
+
+        if (isset($validated['current_events_forum'])) {
+            $settings->set('current_events_forum', (int) $validated['current_events_forum']);
+        }
 
         $settings->set('game_year', (int) $validated['game_year']);
         $settings->set('appearance', $validated['appearance']);

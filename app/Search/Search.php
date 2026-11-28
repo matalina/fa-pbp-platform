@@ -7,6 +7,7 @@ use App\Search\Areas\AccountSearch;
 use App\Search\Areas\CharacterSearch;
 use App\Search\Areas\ForumSearch;
 use App\Search\Areas\MessageSearch;
+use App\Search\Areas\SitePageSearch;
 use App\Search\Areas\WikiSearch;
 
 /**
@@ -21,6 +22,7 @@ class Search
         ForumSearch::class,
         CharacterSearch::class,
         WikiSearch::class,
+        SitePageSearch::class,
         AccountSearch::class,
         MessageSearch::class,
     ];

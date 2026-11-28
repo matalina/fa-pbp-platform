@@ -130,7 +130,7 @@ class WikiEditController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'slug' => ['required', 'string', 'max:180', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::notIn(['new', 'all', 'category', 'categories', 'links', 'unsplash']),
-                Rule::unique('wiki_pages', 'slug')->ignore($page->id)],
+                Rule::unique('wiki_pages', 'slug')->where('kind', WikiPage::WIKI)->ignore($page->id)],
             'content' => ['present', 'nullable', 'string', 'max:'.self::MAX_CONTENT],
             'summary' => ['nullable', 'string', 'max:300'],
             'categories' => ['array', 'max:20'],
@@ -173,7 +173,7 @@ class WikiEditController extends Controller
     {
         $base = Str::slug($title) ?: 'page';
 
-        for ($slug = $base, $n = 2; WikiPage::query()->where('slug', $slug)->exists(); $n++) {
+        for ($slug = $base, $n = 2; WikiPage::query()->wiki()->where('slug', $slug)->exists(); $n++) {
             $slug = "{$base}-{$n}";
         }
 

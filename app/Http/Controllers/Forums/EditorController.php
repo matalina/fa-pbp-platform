@@ -75,7 +75,7 @@ class EditorController extends Controller
             'key' => ['required', 'string', 'regex:'.Draft::KEY_PATTERN],
             'subject' => ['nullable', 'string', 'max:200'],
             // Block-editor pages are longer than posts.
-            'message' => ['present', 'nullable', 'string', 'max:'.(preg_match('/^(wiki|bio):/', (string) $request->input('key')) ? WikiEditController::MAX_CONTENT : PostingController::MAX_MESSAGE)],
+            'message' => ['present', 'nullable', 'string', 'max:'.(preg_match('/^(wiki|bio|page):/', (string) $request->input('key')) ? WikiEditController::MAX_CONTENT : PostingController::MAX_MESSAGE)],
             'identity' => ['nullable', 'string', 'max:40'],
         ]);
 
@@ -118,6 +118,7 @@ class EditorController extends Controller
                     'conversation' => ['Message in '.(Conversation::query()->whereKey((int) $id)->value('subject') ?? 'a conversation'), "/messages/{$id}/last"],
                     'message' => ['Edit of a private message', "/messages/m/{$id}"],
                     'wiki' => $id === '0' ? ['New wiki page', '/wiki/new'] : ['Edit of '.(WikiPage::query()->whereKey((int) $id)->value('title') ?? 'a wiki page'), '/wiki/'.(WikiPage::query()->whereKey((int) $id)->value('slug') ?? '').'/edit'],
+                    'page' => $id === '0' ? ['New site page', '/pages/new'] : ['Edit of '.(WikiPage::query()->whereKey((int) $id)->value('title') ?? 'a site page'), '/pages/'.(WikiPage::query()->whereKey((int) $id)->value('slug') ?? '').'/edit'],
                     'bio' => ['Bio of '.(Character::query()->whereKey((int) $id)->value('name') ?? 'a character'), "/characters/{$id}/bio/edit"],
                     default => ['Edit of a post', "/forums/p/{$id}"],
                 };
@@ -127,7 +128,7 @@ class EditorController extends Controller
                     'where' => $where,
                     'url' => $url,
                     'subject' => $draft->subject,
-                    'excerpt' => mb_strimwidth(in_array($kind, ['wiki', 'bio'], true) ? WikiHtml::plainText($draft->message) : $draft->message, 0, 200, '…'),
+                    'excerpt' => mb_strimwidth(in_array($kind, ['wiki', 'bio', 'page'], true) ? WikiHtml::plainText($draft->message) : $draft->message, 0, 200, '…'),
                     'savedAt' => $draft->updated_at?->toIso8601String(),
                 ];
             })->all(),

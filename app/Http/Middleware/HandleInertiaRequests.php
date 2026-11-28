@@ -19,6 +19,7 @@ use App\Online\OnlineList;
 use App\Support\Appearance;
 use App\Support\SiteSettings;
 use App\Support\Timezones;
+use App\Wiki\WikiAccess;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -105,7 +106,11 @@ class HandleInertiaRequests extends Middleware
             'timezone' => $this->timezones->for($request->user()),
             'site' => [
                 'gameYear' => $this->settings->gameYear(),
+                // For canonical links and link previews.
+                'url' => rtrim((string) config('app.url'), '/'),
             ],
+            // Site editors find the site pages from their account menu.
+            'sitePages' => fn () => app(WikiAccess::class)->editsSitePages($request->user()),
             'staff' => fn () => $this->staffProps($request->user()),
             // Who's online, for the footer: counts, and names for members.
             'online' => fn () => app(OnlineList::class)->footer($request->user()),
