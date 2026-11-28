@@ -12,6 +12,7 @@ use App\Enums\CharacterStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CharacterProfileRequest;
 use App\Models\Character;
+use App\Models\CharacterEvent;
 use App\Models\ProfileOption;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -88,6 +89,10 @@ class CharacterController extends Controller
                 'retire' => $user !== null && Gate::allows('retire', $character),
             ],
             'history' => $user !== null && Gate::allows('update', $character) ? $this->presenter->history($character) : null,
+            // Staff's notes when they sent it back, for the owner.
+            'decision' => $user !== null && $character->status === CharacterStatus::Rejected && Gate::allows('update', $character)
+                ? $character->events()->where('action', CharacterEvent::REJECTED)->first(['note', 'created_at'])?->only(['note'])
+                : null,
         ]);
     }
 

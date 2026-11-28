@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import CharacterCard from '@/components/characters/CharacterCard.vue';
 import PageHead from '@/components/PageHead.vue';
 import { useDates } from '@/composables/useDates';
 import type { CharacterSummary } from '@/types/characters';
 
-defineProps<{
+const props = defineProps<{
     member: {
         id: number;
         name: string;
@@ -21,6 +21,7 @@ defineProps<{
         isSelf: boolean;
     };
     characters: CharacterSummary[] | null;
+    staffTools: { bypass: boolean } | null;
     activity: {
         id: number;
         url: string;
@@ -31,6 +32,14 @@ defineProps<{
 }>();
 
 const { formatDate, relative } = useDates();
+
+function toggleBypass(): void {
+    router.put(
+        `/staff/members/${props.member.id}/bypass`,
+        { bypass: !props.staffTools?.bypass },
+        { preserveScroll: true },
+    );
+}
 
 const panelHeading =
     'm-0 font-display text-lg font-semibold tracking-[0.12em] text-subtle uppercase';
@@ -87,6 +96,28 @@ const panelHeading =
                     class="self-start text-sm font-semibold"
                     >Edit your avatar and signature</Link
                 >
+                <div
+                    v-if="staffTools"
+                    class="flex flex-wrap items-center gap-3 rounded border border-line bg-surface p-3 text-sm"
+                >
+                    <span class="text-subtle">Staff:</span>
+                    <span>{{
+                        staffTools.bypass
+                            ? 'New characters are approved straight away.'
+                            : 'New characters go through the queue.'
+                    }}</span>
+                    <button
+                        type="button"
+                        class="min-h-10 rounded border border-line px-3 font-semibold"
+                        @click="toggleBypass"
+                    >
+                        {{
+                            staffTools.bypass
+                                ? 'Send them through the queue'
+                                : 'Let them skip the queue'
+                        }}
+                    </button>
+                </div>
             </div>
         </section>
 

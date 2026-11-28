@@ -41,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
         // Admin-only tools (site settings). Gate::before lets admins through.
         Gate::define('admin', fn (User $user) => false);
 
+        // The shared staff queue: new accounts and characters.
+        Gate::define('review-queue', fn (User $user) => $user->hasPermission(Permission::ApproveAccounts)
+            || $user->hasPermission(Permission::ApproveCharacters));
+
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn (User $user) => $user->hasPermission($permission));
         }

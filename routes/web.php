@@ -4,6 +4,7 @@ use App\Enums\Permission;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\Staff\AccountApprovalController;
+use App\Http\Controllers\Staff\CharacterApprovalController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -29,13 +30,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/')->name('dashboard');
 });
 
-Route::middleware(['auth', 'verified', 'can:'.Permission::ApproveAccounts->value, 'staff.2fa'])
+Route::middleware(['auth', 'verified', 'can:review-queue', 'staff.2fa'])
     ->prefix('staff')
     ->name('staff.')
     ->group(function () {
         Route::get('approvals', [AccountApprovalController::class, 'index'])->name('approvals');
-        Route::post('approvals/{user}/approve', [AccountApprovalController::class, 'approve'])->name('approvals.approve');
-        Route::post('approvals/{user}/reject', [AccountApprovalController::class, 'reject'])->name('approvals.reject');
+
+        Route::middleware('can:'.Permission::ApproveAccounts->value)->group(function () {
+            Route::post('approvals/{user}/approve', [AccountApprovalController::class, 'approve'])->whereNumber('user')->name('approvals.approve');
+            Route::post('approvals/{user}/reject', [AccountApprovalController::class, 'reject'])->whereNumber('user')->name('approvals.reject');
+        });
+
+        Route::middleware('can:'.Permission::ApproveCharacters->value)->group(function () {
+            Route::post('approvals/characters/{character}/approve', [CharacterApprovalController::class, 'approve'])->name('approvals.characters.approve');
+            Route::post('approvals/characters/{character}/reject', [CharacterApprovalController::class, 'reject'])->name('approvals.characters.reject');
+            Route::put('members/{user}/bypass', [CharacterApprovalController::class, 'bypass'])->name('members.bypass');
+        });
     });
 
 Route::middleware(['auth', 'verified', 'can:admin', 'staff.2fa'])

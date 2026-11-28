@@ -17,6 +17,7 @@ const props = defineProps<{
     story: StoryThread[];
     can: { edit: boolean; submit: boolean; retire: boolean };
     history: HistoryEvent[] | null;
+    decision: { note: string | null } | null;
 }>();
 
 const { formatDate } = useDates();
@@ -84,6 +85,32 @@ const tabClass = (active: boolean) => [
     <PageHead :title="character.name" :description="description" />
 
     <div class="flex flex-col gap-7">
+        <div
+            v-if="
+                character.status !== 'approved' &&
+                character.status !== 'retired'
+            "
+            role="status"
+            class="rounded border border-line bg-amber-bg p-4 text-amber-ink"
+        >
+            <p v-if="character.status === 'draft'" class="m-0">
+                This is a draft: only you and staff can see it. Submit it for
+                approval from the edit page when it’s ready.
+            </p>
+            <p v-else-if="character.status === 'pending'" class="m-0">
+                Waiting for staff approval. Only you and staff can see it until
+                then.
+            </p>
+            <template v-else>
+                <p class="m-0 font-semibold">
+                    Staff sent this character back. Make the changes and submit
+                    it again.
+                </p>
+                <p v-if="decision?.note" class="mt-2 mb-0 whitespace-pre-line">
+                    {{ decision.note }}
+                </p>
+            </template>
+        </div>
         <section
             class="flex flex-wrap items-end gap-6 border-b border-line pb-6 sm:gap-7"
         >

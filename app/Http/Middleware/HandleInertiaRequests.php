@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Enums\ApprovalStatus;
+use App\Enums\CharacterStatus;
 use App\Enums\Permission;
+use App\Models\Character;
 use App\Models\User;
 use App\Support\Appearance;
 use App\Support\SiteSettings;
@@ -46,17 +48,25 @@ class HandleInertiaRequests extends Middleware
      * @return array<string, mixed>
      */
     /**
-     * @return array{pendingApprovals: int}|null
+     * What the account menu offers staff, with the queue's waiting count.
+     *
+     * @return array{pendingApprovals: int, characters: bool}|null
      */
     private function staffProps(?User $user): ?array
     {
-        if (! $user?->can(Permission::ApproveAccounts->value)) {
+        if ($user === null || ! $user->can('review-queue')) {
             return null;
         }
 
+        $accounts = $user->can(Permission::ApproveAccounts->value)
+            ? User::where('approval_status', ApprovalStatus::Pending)->whereNotNull('email_verified_at')
+                ->whereNull('deleted_member_at')->count()
+            : 0;
+        $characters = $user->can(Permission::ApproveCharacters->value);
+
         return [
-            'pendingApprovals' => User::where('approval_status', ApprovalStatus::Pending)
-                ->whereNotNull('email_verified_at')->count(),
+            'pendingApprovals' => $accounts + ($characters ? Character::where('status', CharacterStatus::Pending)->count() : 0),
+            'characters' => $characters,
         ];
     }
 

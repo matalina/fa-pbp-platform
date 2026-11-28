@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Characters\CharacterPresenter;
 use App\Enums\ApprovalStatus;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\AccountApproved;
@@ -17,9 +19,22 @@ use Inertia\Response;
  */
 class AccountApprovalController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request, CharacterPresenter $presenter): Response
     {
-        $pending = User::query()
+        $user = $request->user();
+
+        return Inertia::render('staff/Approvals', [
+            'accounts' => $user->can(Permission::ApproveAccounts->value) ? $this->accounts() : null,
+            'characters' => $user->can(Permission::ApproveCharacters->value) ? CharacterApprovalController::pending($presenter, $user) : null,
+        ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function accounts(): array
+    {
+        return User::query()
             ->where('approval_status', ApprovalStatus::Pending)
             ->whereNotNull('email_verified_at')
             ->whereNull('deleted_member_at')
@@ -33,9 +48,7 @@ class AccountApprovalController extends Controller
                 'joined' => $user->created_at?->toIso8601String(),
                 'rulesVersion' => $user->rules_version,
                 'termsVersion' => $user->terms_version,
-            ]);
-
-        return Inertia::render('staff/Approvals', ['accounts' => $pending]);
+            ])->values()->all();
     }
 
     public function approve(Request $request, User $user): RedirectResponse

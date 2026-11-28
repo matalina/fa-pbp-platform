@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Members;
 
 use App\Characters\CharacterPresenter;
+use App\Enums\Permission;
 use App\Formatting\PostFormatter;
 use App\Forums\ForumAccess;
 use App\Forums\Identity;
@@ -81,6 +82,9 @@ class MemberController extends Controller
             'characters' => $member
                 ? $user->characters()->publicProfiles()->orderBy('first_name')->orderBy('last_name')->get()
                     ->map(fn (Character $c) => $presenter->summary($c, $viewer))->all()
+                : null,
+            'staffTools' => $viewer?->hasPermission(Permission::ApproveCharacters) && ! $isSelf
+                ? ['bypass' => $user->bypass_approval]
                 : null,
             'activity' => $activity->map(fn (Post $post) => [
                 'id' => $post->id,

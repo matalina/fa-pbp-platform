@@ -11,36 +11,6 @@ use App\Models\Upload;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-function profileData(array $overrides = []): array
-{
-    return [
-        'first_name' => 'Nikolai',
-        'last_name' => 'Brandon',
-        'age' => '34',
-        'origin' => 'Moscow',
-        'occupation' => 'Bodyguard',
-        'is_deceased' => false,
-        'physical_description' => 'Tall.',
-        'psychological_description' => 'Patient.',
-        'powers' => 'Earth Singing.',
-        'talents' => [ProfileOption::findByName('talent', 'Prophet')->id],
-        'talents_other' => "Ta'veren, Delving",
-        'loyalties' => [['id' => ProfileOption::findByName('loyalty', 'CCD')->id, 'detail' => 'Ascendancy']],
-        'is_reborn' => true,
-        'gods' => [['god' => 'Hades', 'pantheon' => 'Greek']],
-        'other_lives' => [['name' => 'Jole', 'age_label' => '2nd Age']],
-        'is_channeler' => true,
-        'current_strength' => 30,
-        'potential_strength' => 42,
-        'channeler_level' => 'adept',
-        'avatar' => null,
-        'signature' => '[b]Nikolai[/b]',
-        'speech_color_light' => '#7A1F00',
-        'speech_color_dark' => '#FF9966',
-        ...$overrides,
-    ];
-}
-
 test('a member saves a new character as a draft with every field', function () {
     $user = User::factory()->create();
 

@@ -24,7 +24,9 @@ type Props = {
     user: User;
 };
 
-const page = usePage<{ staff: { pendingApprovals: number } | null }>();
+const page = usePage<{
+    staff: { pendingApprovals: number; characters: boolean } | null;
+}>();
 const staff = computed(() => page.props.staff);
 const isAdmin = computed(() => Boolean(page.props.auth?.user?.is_admin));
 
@@ -59,6 +61,15 @@ defineProps<Props>();
             >
                 <UserCheck class="mr-2 h-4 w-4" />
                 Approval queue ({{ staff.pendingApprovals }})
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="staff?.characters" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/staff/profile-lists"
+            >
+                <SlidersIcon class="mr-2 h-4 w-4" />
+                Profile lists
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">
