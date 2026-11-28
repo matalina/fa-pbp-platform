@@ -90,6 +90,24 @@ class WikiSource
     }
 
     /**
+     * The main site's published WordPress pages, by slug.
+     *
+     * @return Collection<string, stdClass>
+     */
+    public function sitePages(): Collection
+    {
+        $pages = $this->table('posts')
+            ->where('post_type', 'page')->where('post_status', 'publish')
+            ->orderBy('ID')
+            ->get(['ID', 'post_title', 'post_name', 'post_content', 'post_excerpt', 'post_status', 'post_author', 'post_date_gmt', 'post_modified_gmt', 'post_date', 'post_modified'])
+            ->keyBy('ID');
+
+        $this->attach($pages);
+
+        return $pages->keyBy(fn (stdClass $p) => (string) $p->post_name);
+    }
+
+    /**
      * Slugs of everything WordPress served at the top level (posts and
      * pages), for links like thefirstage.org/{slug}/.
      *

@@ -20,7 +20,7 @@ class PageWriter
     public function __construct(private WikiHtml $html) {}
 
     /**
-     * @param  array{title?: string, slug?: string|null, content?: string, summary?: string|null, categories?: array<int>, is_past_life?: bool, past_life_of_id?: int|null, past_life_avatar?: string|null, template?: string|null, is_draft?: bool}  $data
+     * @param  array{title?: string, slug?: string|null, content?: string, summary?: string|null, section?: string|null, position?: int, categories?: array<int>, is_past_life?: bool, past_life_of_id?: int|null, past_life_avatar?: string|null, template?: string|null, is_draft?: bool}  $data
      * @param  array{allow_html?: bool, note?: string|null, at?: Carbon|null, is_import?: bool, clean?: bool}  $options
      */
     public function save(WikiPage $page, array $data, ?User $user, array $options = []): WikiRevision
@@ -35,7 +35,7 @@ class PageWriter
                     : $content;
             }
 
-            $page->forceFill(array_intersect_key($data, array_flip(['title', 'slug', 'summary', 'is_past_life', 'past_life_of_id', 'past_life_avatar', 'template', 'is_draft'])));
+            $page->forceFill(array_intersect_key($data, array_flip(['title', 'slug', 'summary', 'section', 'position', 'is_past_life', 'past_life_of_id', 'past_life_avatar', 'template', 'is_draft'])));
 
             if (! $page->is_past_life) {
                 $page->past_life_of_id = null;
@@ -61,11 +61,14 @@ class PageWriter
                 $page->categories()->sync(array_values(array_unique(array_map('intval', $data['categories']))));
             }
 
-            if ($oldSlug !== null && $page->slug !== null && $oldSlug !== $page->slug) {
+            // Old /wiki/ addresses: wiki pages only (a site page's address is its own).
+            $isWiki = $page->kind === WikiPage::WIKI;
+
+            if ($isWiki && $oldSlug !== null && $page->slug !== null && $oldSlug !== $page->slug) {
                 self::redirect($oldSlug, pageId: $page->id);
             }
 
-            if ($page->slug !== null) {
+            if ($isWiki && $page->slug !== null) {
                 // A page now lives here, so an old redirect from this address would hide it.
                 DB::table('wiki_redirects')->where('slug', $page->slug)->delete();
             }

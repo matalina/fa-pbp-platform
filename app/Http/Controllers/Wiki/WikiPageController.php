@@ -175,6 +175,9 @@ class WikiPageController extends Controller
             ->orderBy('name')->limit(6)->get(['id', 'first_name', 'last_name', 'name'])
             ->map(fn (Character $c) => ['label' => $c->name, 'url' => $c->url(), 'kind' => 'Character']);
 
-        return response()->json([...$pages->all(), ...$characters->all()]);
+        $sitePages = WikiPage::query()->site()->where('is_draft', false)->where('slug', '!=', 'home')->where('title', 'like', $like)->orderBy('title')->limit(4)->get(['kind', 'title', 'slug'])
+            ->map(fn (WikiPage $p) => ['label' => $p->title, 'url' => $p->url(), 'kind' => 'Site page']);
+
+        return response()->json([...$pages->all(), ...$characters->all(), ...$sitePages->all()]);
     }
 }

@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { LogOut, Settings, ShieldIcon, UserIcon, UserPen } from '@/lib/icons';
+import {
+    BookOpen,
+    LogOut,
+    Settings,
+    ShieldIcon,
+    UserIcon,
+    UserPen,
+} from '@/lib/icons';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -21,7 +28,10 @@ type Props = {
 
 const page = usePage<{
     staff: StaffAccess | null;
+    sitePages: boolean;
 }>();
+// Site editors (staff or not) reach the main site's pages here.
+const sitePages = computed(() => Boolean(page.props.sitePages));
 const staff = computed(() => page.props.staff);
 const isAdmin = computed(() => Boolean(page.props.auth?.user?.is_admin));
 
@@ -63,6 +73,16 @@ defineProps<Props>();
                     >{{ staffWaiting
                     }}<span class="sr-only"> waiting</span></span
                 >
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="sitePages" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/pages"
+                data-test="site-pages"
+            >
+                <BookOpen class="mr-2 h-4 w-4" />
+                Site pages
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">

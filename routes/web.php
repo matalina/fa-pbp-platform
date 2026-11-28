@@ -4,31 +4,21 @@ use App\Enums\Permission;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Staff\AccountApprovalController;
 use App\Http\Controllers\Staff\CharacterApprovalController;
 use App\Http\Controllers\Staff\ClaimRequestController;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::put('appearance', [AppearanceController::class, 'update'])
     ->middleware('throttle:30,1')
     ->name('appearance.update');
 
-Route::inertia('credits', 'Credits')->name('credits');
-
 // One search box for everything except chat; results are never indexed.
 Route::get('search', SearchController::class)->middleware([NoIndex::class, 'throttle:60,1'])->name('search');
-
-// Sections built in later phases; the header links to them already.
-foreach ([
-    'rules' => ['Rules', 'The community rules will be published here before the site opens.'],
-    'terms' => ['Terms of Service', 'The Terms of Service will be published here before the site opens.'],
-    'privacy' => ['Privacy', 'What The First Age stores about you, and why, will be published here before the site opens.'],
-] as $path => [$title, $description]) {
-    Route::inertia($path, 'ComingSoon', ['title' => $title, 'description' => $description])->name($path);
-}
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/')->name('dashboard');
@@ -77,3 +67,5 @@ require __DIR__.'/messages.php';
 require __DIR__.'/wiki.php';
 require __DIR__.'/comments.php';
 require __DIR__.'/chat.php';
+// Last: it ends with the fallback route that serves site pages.
+require __DIR__.'/site.php';

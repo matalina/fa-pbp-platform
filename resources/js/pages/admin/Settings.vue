@@ -12,7 +12,9 @@ defineProps<{
         appearance: 'dark' | 'light' | 'system';
         timezone: string;
         unsplash_enabled: boolean;
+        current_events_forum: number;
     };
+    forums: { id: number; name: string }[];
     unsplashHasKey: boolean;
     yearRange: [number, number];
     timezones: Record<string, string[]>;
@@ -101,6 +103,30 @@ const modes = [
                     For visitors and members who haven't set their own.
                 </p>
                 <InputError :message="errors.timezone" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="current_events_forum">Current Events forum</Label>
+                <select
+                    id="current_events_forum"
+                    name="current_events_forum"
+                    aria-describedby="current-events-help"
+                    class="min-h-11 w-full rounded border border-line bg-ground px-3 text-ink"
+                >
+                    <option
+                        v-for="forum in forums"
+                        :key="forum.id"
+                        :value="forum.id"
+                        :selected="forum.id === settings.current_events_forum"
+                    >
+                        {{ forum.name }}
+                    </option>
+                </select>
+                <p id="current-events-help" class="text-sm text-subtle">
+                    Its newest threads are the home page’s In Game Current
+                    Events.
+                </p>
+                <InputError :message="errors.current_events_forum" />
             </div>
 
             <div class="grid gap-2">

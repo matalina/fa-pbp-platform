@@ -32,12 +32,14 @@ const online = computed(() => {
         : null;
 });
 
-// The pages every visitor should be able to find: staff-edited site pages later.
+// The pages every visitor should be able to find (site pages staff edit),
+// and the way to reach staff.
 const links = [
     { href: '/rules', label: 'Rules' },
-    { href: '/terms', label: 'Terms of Service' },
+    { href: '/terms', label: 'Terms of service' },
     { href: '/privacy', label: 'Privacy' },
     { href: '/credits', label: 'Credits' },
+    { href: '/contact-staff', label: 'Contact staff' },
 ];
 </script>
 

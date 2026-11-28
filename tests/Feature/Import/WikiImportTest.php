@@ -230,7 +230,7 @@ test('the import brings the wiki across: pages, images, bios, past lives and Myt
     ImportMatch::query()->where('kind', ImportMatch::PAST_LIFE)->update(['status' => ImportMatch::IGNORED, 'character_id' => null]);
     app(WikiImporter::class)->run(WikiSource::fromConfig());
 
-    expect(WikiPage::query()->count())->toBe(6)
+    expect(WikiPage::query()->where('kind', '!=', WikiPage::SITE)->count())->toBe(6)
         ->and($elder->fresh()->past_life_of_id)->toBeNull()
         ->and($moscow->revisions()->count())->toBe(1)
         ->and(substr_count($bannik->fresh()->content, 'Only the post knows this.'))->toBe(1);

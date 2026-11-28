@@ -522,7 +522,7 @@ class WikiImporter
 
         if (! $this->dry) {
             foreach ($wp->old_slugs as $old) {
-                if ($old !== '' && $old !== $slug && ! WikiPage::query()->where('slug', $old)->exists()) {
+                if ($old !== '' && $old !== $slug && ! WikiPage::query()->wiki()->where('slug', $old)->exists()) {
                     PageWriter::redirect($old, pageId: $page->id);
                 }
             }
@@ -647,7 +647,7 @@ class WikiImporter
     {
         $slug = mb_strtolower(Str::slug($slug) ?: 'page');
 
-        for ($base = $slug, $n = 2; WikiPage::query()->where('slug', $slug)->exists(); $n++) {
+        for ($base = $slug, $n = 2; WikiPage::query()->wiki()->where('slug', $slug)->exists(); $n++) {
             $slug = "{$base}-{$n}";
         }
 

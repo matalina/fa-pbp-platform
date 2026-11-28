@@ -20,6 +20,15 @@ class WikiAccess
         return $user !== null && $user->isApproved() && $user->hasPermission(Permission::EditWiki);
     }
 
+    /**
+     * Main site pages: Site editors and admins (staff without the
+     * permission don't).
+     */
+    public function editsSitePages(?User $user): bool
+    {
+        return $user !== null && $user->isApproved() && $user->hasPermission(Permission::EditSitePages);
+    }
+
     public function usesHtmlBlock(?User $user): bool
     {
         return $user !== null && $user->isApproved()
