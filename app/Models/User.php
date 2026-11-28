@@ -61,6 +61,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $last_active_at
  * @property Carbon|null $last_visit_at
  * @property bool $subscribe_on_post
+ * @property array<int, string>|null $notifications_off
  * @property Carbon|null $welcomed_at
  * @property int|null $merged_into_id
  * @property Carbon|null $created_at
@@ -100,6 +101,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'last_active_at' => 'datetime',
             'last_visit_at' => 'datetime',
             'subscribe_on_post' => 'boolean',
+            'notifications_off' => 'array',
             'welcomed_at' => 'datetime',
         ];
     }

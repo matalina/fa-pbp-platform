@@ -15,6 +15,12 @@ import type Echo from 'laravel-echo';
 
 type RealtimeConfig = { key: string } | null;
 
+function xsrfToken(): string {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let echo: Echo<any> | null = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -47,6 +53,7 @@ async function connect(config: RealtimeConfig): Promise<Echo<any> | null> {
             forceTLS: secure,
             enabledTransports: ['ws', 'wss'],
             authEndpoint: '/broadcasting/auth',
+            auth: { headers: { 'X-XSRF-TOKEN': xsrfToken() } },
         });
 
         return echo;
@@ -90,8 +97,5 @@ export function listenPrivate<T>(
     return () => stop();
 }
 
-/**
- * Laravel's notification broadcasts arrive as this event on the user's channel.
- */
-export const NOTIFICATION_EVENT =
-    '.Illuminate\\Notifications\\Events\\BroadcastNotificationCreated';
+/** The member's unread count changed (App\Events\NotificationsChanged). */
+export const NOTIFICATIONS_CHANGED = '.notifications.changed';

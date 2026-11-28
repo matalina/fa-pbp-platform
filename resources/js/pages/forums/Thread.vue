@@ -3,6 +3,7 @@ import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import Breadcrumb from '@/components/forums/Breadcrumb.vue';
 import ForumHead from '@/components/forums/ForumHead.vue';
+import LiveReplies from '@/components/forums/LiveReplies.vue';
 import NsfwNotice from '@/components/forums/NsfwNotice.vue';
 import PageLinks from '@/components/forums/PageLinks.vue';
 import PostArticle from '@/components/forums/PostArticle.vue';
@@ -177,6 +178,11 @@ const secondary =
         </template>
 
         <PageLinks :pagination="pagination" label="Pages of this thread" />
+
+        <LiveReplies
+            :thread-id="thread.id"
+            :shown-ids="posts.map((post) => post.id)"
+        />
 
         <ReplyBox
             v-if="reply"

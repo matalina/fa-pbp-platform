@@ -10,6 +10,7 @@ use App\Models\Character;
 use App\Models\ClaimRequest;
 use App\Models\Report;
 use App\Models\User;
+use App\Notifications\Notifier;
 use App\Support\Appearance;
 use App\Support\SiteSettings;
 use App\Support\Timezones;
@@ -97,6 +98,10 @@ class HandleInertiaRequests extends Middleware
                 'gameYear' => $this->settings->gameYear(),
             ],
             'staff' => fn () => $this->staffProps($request->user()),
+            // The bell's unread count (it then updates live).
+            'notifications' => fn () => $request->user() !== null
+                ? ['unread' => app(Notifier::class)->unreadCount($request->user())]
+                : null,
             // Live updates: the Reverb app key (public by design) for signed-in members.
             'realtime' => fn () => $request->user() !== null && config('broadcasting.default') === 'reverb' && config('broadcasting.connections.reverb.key')
                 ? ['key' => (string) config('broadcasting.connections.reverb.key')]

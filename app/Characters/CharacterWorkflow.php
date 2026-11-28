@@ -6,6 +6,7 @@ use App\Enums\CharacterStatus;
 use App\Models\Character;
 use App\Models\CharacterEvent;
 use App\Models\User;
+use App\Notifications\StaffNotifications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -45,6 +46,7 @@ class CharacterWorkflow
 
         $character->forceFill(['status' => CharacterStatus::Approved, 'approved_at' => now()])->save();
         $this->record($character, $by, CharacterEvent::APPROVED, $note);
+        app(StaffNotifications::class)->characterDecided($character, $by, true, $note);
     }
 
     public function reject(Character $character, User $by, string $note): void
@@ -53,6 +55,7 @@ class CharacterWorkflow
 
         $character->forceFill(['status' => CharacterStatus::Rejected])->save();
         $this->record($character, $by, CharacterEvent::REJECTED, $note);
+        app(StaffNotifications::class)->characterDecided($character, $by, false, $note);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\AccountApproved;
+use App\Notifications\StaffNotifications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -66,6 +67,7 @@ class AccountApprovalController extends Controller
 
         // One of the few emails the site sends.
         $user->notify(new AccountApproved);
+        app(StaffNotifications::class)->accountApproved($user, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Approved {$user->name}."]);
 

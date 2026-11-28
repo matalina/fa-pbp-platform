@@ -28,6 +28,10 @@ const sidebarNavItems: NavItem[] = [
         title: 'Forums',
         href: '/settings/forums',
     },
+    {
+        title: 'Notifications',
+        href: '/settings/notifications',
+    },
 ];
 
 const { isCurrentOrParentUrl } = useCurrentUrl();

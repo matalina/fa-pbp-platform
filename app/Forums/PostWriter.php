@@ -2,6 +2,7 @@
 
 namespace App\Forums;
 
+use App\Events\PostPublished;
 use App\Formatting\AttachmentRenderer;
 use App\Formatting\PostFormatter;
 use App\Models\Character;
@@ -201,6 +202,9 @@ class PostWriter
         // Writing a post means you've read the thread up to it.
         app(ReadTracker::class)->markThreadRead($user, $thread, $post->created_at);
         $this->subscriptions->afterPosting($user, $thread);
+
+        // Notifications, live alerts and Discord (queued, after the save commits).
+        PostPublished::dispatch($post->id, $isFirst);
 
         return $post;
     }

@@ -15,6 +15,7 @@ use App\Models\Draft;
 use App\Models\Forum;
 use App\Models\Post;
 use App\Models\Thread;
+use App\Notifications\Notifier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +72,8 @@ class ThreadController extends Controller
 
         if ($user !== null && $newest !== null) {
             $reads->markThreadRead($user, $model, $newest);
+            // Reading the thread clears its "new replies" notification.
+            app(Notifier::class)->readThread($user, $model);
         }
 
         $canReply = $this->access->canPost($user, $forum) && (! $model->is_closed || $moderates);
