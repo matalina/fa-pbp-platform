@@ -29,7 +29,16 @@ defineProps<{
     subforums: ForumRow[];
     threads: ThreadRow[];
     pagination: Pagination;
+    tag?: string | null;
 }>();
+
+// Thread tags filter.
+const tags = [
+    { key: null, label: 'All' },
+    { key: 'open', label: 'Open' },
+    { key: 'complete', label: 'Complete' },
+    { key: 'closed', label: 'Closed' },
+] as const;
 </script>
 
 <template>
@@ -82,6 +91,35 @@ defineProps<{
             :title="forum.isCategory ? 'Forums' : 'Sub-forums'"
             :forums="subforums"
         />
+
+        <nav
+            v-if="!forum.isCategory"
+            aria-label="Show threads"
+            class="-mb-3 flex flex-wrap gap-1"
+        >
+            <Link
+                v-for="option in tags"
+                :key="option.label"
+                :href="
+                    option.key ? `${forum.url}?tag=${option.key}` : forum.url
+                "
+                class="inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold no-underline"
+                :class="
+                    (tag ?? null) === option.key
+                        ? 'bg-chip text-ink'
+                        : 'text-link'
+                "
+                :aria-current="
+                    (tag ?? null) === option.key ? 'page' : undefined
+                "
+                :title="
+                    option.key === 'closed'
+                        ? 'Not open to new characters joining'
+                        : undefined
+                "
+                >{{ option.label }}</Link
+            >
+        </nav>
 
         <section
             v-if="!forum.isCategory"

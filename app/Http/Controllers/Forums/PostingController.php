@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Forums;
 
 use App\Forums\ForumAccess;
 use App\Forums\ForumPresenter;
+use App\Forums\PostAudience;
 use App\Forums\PostingIdentity;
 use App\Forums\PostWriter;
+use App\Forums\Storylines;
 use App\Forums\ThreadVisibility;
 use App\Http\Controllers\Controller;
 use App\Models\Draft;
@@ -55,15 +57,33 @@ class PostingController extends Controller
             'message' => ['required', 'string', 'max:'.self::MAX_MESSAGE],
             'identity' => ['required', 'string'],
             'past_life_id' => ['nullable', 'integer'],
+            // Linked threads: this one follows / comes before another.
+            'follows' => ['nullable', 'integer', 'exists:threads,id'],
+            'precedes' => ['nullable', 'integer', 'exists:threads,id'],
         ]);
 
         $as = $this->identities->resolve($request->user(), $data['identity']);
         $pastLife = $this->identities->checkPastLife($model, $as, $data['past_life_id'] ?? null);
+        $links = array_filter(['follows' => $data['follows'] ?? null, 'precedes' => $data['precedes'] ?? null]);
+        $others = Thread::query()->whereIn('id', $links)->get()->keyBy('id');
+
+        // Only threads the writer can see (checked before anything is saved).
+        foreach ($links as $id) {
+            abort_unless($others->has($id) && app(PostAudience::class)->canSeeThread($request->user(), $others[$id]), 422, 'That linked thread wasn’t found.');
+        }
 
         $thread = $this->writer->startThread($request->user(), $model, trim($data['subject']), $data['message'], $as, [
             'past_life_id' => $pastLife,
             ...$this->extraOptions($request, true),
         ]);
+
+        foreach ($links as $direction => $id) {
+            app(Storylines::class)->link($request->user(), $thread, $others[$id], $direction);
+        }
+
+        if ($request->boolean('scene_closed')) {
+            $thread->forceFill(['is_scene_closed' => true])->save();
+        }
 
         Draft::forget($request->user(), "forum:{$model->id}");
 

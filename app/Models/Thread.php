@@ -29,6 +29,8 @@ use Illuminate\Support\Str;
  * @property bool $is_closed
  * @property bool $is_sticky
  * @property bool $is_nsfw
+ * @property bool $is_complete
+ * @property bool $is_scene_closed
  * @property int $visible
  * @property int|null $moved_to_id
  * @property Carbon|null $created_at
@@ -52,6 +54,8 @@ class Thread extends Model
         'is_closed' => false,
         'is_sticky' => false,
         'is_nsfw' => false,
+        'is_complete' => false,
+        'is_scene_closed' => false,
         'visible' => self::VISIBLE,
     ];
 
@@ -62,6 +66,8 @@ class Thread extends Model
             'is_closed' => 'boolean',
             'is_sticky' => 'boolean',
             'is_nsfw' => 'boolean',
+            'is_complete' => 'boolean',
+            'is_scene_closed' => 'boolean',
             'visible' => 'integer',
         ];
     }

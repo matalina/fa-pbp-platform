@@ -46,7 +46,13 @@ class ForumController extends Controller
             ->map(fn (Forum $child) => $presenter->row($user, $child))
             ->all();
 
+        // Thread tags filter: complete, closed (to new characters), or open.
+        $tag = in_array($request->query('tag'), ['complete', 'closed', 'open'], true) ? (string) $request->query('tag') : null;
+
         $threads = $visibility->limitThreads(Thread::query()->where('forum_id', $model->id), $user, $access->moderatesForum($user, $model))
+            ->when($tag === 'complete', fn ($query) => $query->where('is_complete', true))
+            ->when($tag === 'closed', fn ($query) => $query->where('is_scene_closed', true))
+            ->when($tag === 'open', fn ($query) => $query->where('is_complete', false)->where('is_scene_closed', false))
             ->orderByDesc('is_sticky')
             ->orderByDesc('last_post_at')
             ->paginate(self::PER_PAGE)
@@ -67,6 +73,7 @@ class ForumController extends Controller
             'subforums' => $rows->finish($user, $subforums),
             'threads' => $threadRows->rows($user, $threads->getCollection()),
             'pagination' => ['current' => $threads->currentPage(), 'last' => $threads->lastPage(), 'total' => $threads->total()],
+            'tag' => $tag,
         ]);
     }
 }

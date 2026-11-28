@@ -8,6 +8,7 @@ import NsfwNotice from '@/components/forums/NsfwNotice.vue';
 import PageLinks from '@/components/forums/PageLinks.vue';
 import PostArticle from '@/components/forums/PostArticle.vue';
 import ReplyBox from '@/components/forums/ReplyBox.vue';
+import StoryPanel from '@/components/forums/StoryPanel.vue';
 import ThreadModeration from '@/components/forums/ThreadModeration.vue';
 import { Bell, BellRegular, LockKeyhole } from '@/lib/icons';
 import type {
@@ -35,6 +36,23 @@ const props = defineProps<{
         subscribed: boolean | null;
         isHidden: boolean;
         canReport: boolean;
+        isComplete: boolean;
+        isSceneClosed: boolean;
+        canEditStory: boolean;
+        links: {
+            follows: {
+                linkId: number;
+                id: number;
+                subject: string;
+                url: string;
+            }[];
+            continuedIn: {
+                linkId: number;
+                id: number;
+                subject: string;
+                url: string;
+            }[];
+        };
     };
     moderation: { forums: { id: number; name: string }[] } | null;
     forum: { id: number; name: string; url: string };
@@ -113,9 +131,20 @@ const secondary =
                         >Started by {{ thread.startedBy }}</span
                     >
                     <span
+                        v-if="thread.isComplete"
+                        class="rounded-xs bg-chip px-2 py-[3px] text-[11px] font-semibold text-ink"
+                        >Complete</span
+                    >
+                    <span
+                        v-if="thread.isSceneClosed"
+                        class="rounded-xs bg-chip px-2 py-[3px] text-[11px] font-semibold text-subtle"
+                        title="Not open to new characters joining"
+                        >Closed to new characters</span
+                    >
+                    <span
                         v-if="thread.isClosed"
                         class="flex items-center gap-1 text-[13px] font-semibold text-subtle"
-                        ><LockKeyhole class="size-3" /> Closed</span
+                        ><LockKeyhole class="size-3" /> Locked</span
                     >
                 </div>
             </div>
@@ -142,6 +171,14 @@ const secondary =
                 </button>
             </div>
         </div>
+
+        <StoryPanel
+            :thread-id="thread.id"
+            :links="thread.links"
+            :is-complete="thread.isComplete"
+            :is-scene-closed="thread.isSceneClosed"
+            :can-edit="thread.canEditStory"
+        />
 
         <p
             v-if="thread.isHidden"

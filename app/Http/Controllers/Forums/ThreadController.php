@@ -8,6 +8,7 @@ use App\Forums\Identity;
 use App\Forums\PostCards;
 use App\Forums\PostingIdentity;
 use App\Forums\ReadTracker;
+use App\Forums\Storylines;
 use App\Forums\Subscriptions;
 use App\Forums\ThreadVisibility;
 use App\Http\Controllers\Controller;
@@ -93,6 +94,10 @@ class ThreadController extends Controller
                 'subscribed' => $user ? $subscriptions->isSubscribed($user, $model) : null,
                 'isHidden' => $model->visible === Thread::HIDDEN,
                 'canReport' => $user !== null && $user->isApproved(),
+                'isComplete' => $model->is_complete,
+                'isSceneClosed' => $model->is_scene_closed,
+                'canEditStory' => app(Storylines::class)->canEdit($user, $model),
+                'links' => app(Storylines::class)->linksFor($user, $model),
             ],
             // Moderators of this forum get the thread and post tools.
             'moderation' => $moderates ? [

@@ -38,9 +38,20 @@ const count = (n: number): string => n.toLocaleString('en-GB');
                     v-if="thread.isClosed"
                     class="size-3.5 text-subtle"
                     aria-hidden="false"
-                    aria-label="Closed"
+                    aria-label="Locked"
                     role="img"
                 />
+                <span
+                    v-if="thread.isComplete"
+                    class="rounded-xs bg-chip px-1.5 py-px text-[11px] font-semibold text-ink"
+                    >Complete</span
+                >
+                <span
+                    v-if="thread.isSceneClosed"
+                    class="rounded-xs bg-chip px-1.5 py-px text-[11px] font-semibold text-subtle"
+                    title="Not open to new characters joining"
+                    >Closed</span
+                >
                 <span
                     v-if="thread.isNsfw"
                     class="rounded-xs bg-amber-bg px-1.5 py-px text-[11px] font-bold tracking-[0.08em] text-amber-ink"

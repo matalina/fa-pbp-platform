@@ -45,6 +45,8 @@ export type ThreadRow = {
     isSticky: boolean;
     isClosed: boolean;
     isNsfw: boolean;
+    isComplete?: boolean;
+    isSceneClosed?: boolean;
     isMoved: boolean;
     isHidden?: boolean;
     unread: boolean;

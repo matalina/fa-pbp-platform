@@ -4,7 +4,8 @@ import PostEditor from '@/components/editor/PostEditor.vue';
 import Breadcrumb from '@/components/forums/Breadcrumb.vue';
 import ForumHead from '@/components/forums/ForumHead.vue';
 import IdentitySelect from '@/components/forums/IdentitySelect.vue';
-import { computed } from 'vue';
+import ThreadPicker from '@/components/forums/ThreadPicker.vue';
+import { computed, ref } from 'vue';
 import { posterFor } from '@/lib/poster';
 import type { Crumb, Draft, ForumKind, IdentityOption } from '@/types/forums';
 
@@ -26,11 +27,21 @@ const form = useForm({
             ? props.draft.identity
             : props.default,
     nsfw: false,
+    follows: null as number | null,
+    precedes: null as number | null,
+    scene_closed: false,
 });
+
+// Linked threads: what this one follows, or comes before.
+type Picked = { id: number; subject: string; forum: string } | null;
+const follows = ref<Picked>(null);
+const precedes = ref<Picked>(null);
 
 const poster = computed(() => posterFor(props.identities, form.identity));
 
 function submit(): void {
+    form.follows = follows.value?.id ?? null;
+    form.precedes = precedes.value?.id ?? null;
     form.post(`/forums/${props.forum.id}/threads`);
 }
 </script>
@@ -83,6 +94,35 @@ function submit(): void {
                 :poster="poster"
                 :error="form.errors.message"
             />
+            <details class="rounded border border-line px-3 py-2">
+                <summary class="min-h-11 cursor-pointer py-2 font-semibold">
+                    Storyline (optional)
+                </summary>
+                <div class="flex flex-col gap-4 pt-2 pb-3">
+                    <p class="m-0 text-sm text-subtle">
+                        Link this thread to another so the story reads in order.
+                        Both threads show the link.
+                    </p>
+                    <ThreadPicker
+                        id="thread-follows"
+                        v-model="follows"
+                        label="This thread follows"
+                    />
+                    <ThreadPicker
+                        id="thread-precedes"
+                        v-model="precedes"
+                        label="This thread comes before"
+                    />
+                    <label class="flex min-h-11 items-center gap-2 text-sm">
+                        <input
+                            v-model="form.scene_closed"
+                            type="checkbox"
+                            class="size-[18px] accent-brand"
+                        />
+                        Closed: not open to new characters joining
+                    </label>
+                </div>
+            </details>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <label
                     v-if="allowsNsfw"

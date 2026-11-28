@@ -40,6 +40,8 @@ class ThreadRows
                 'isClosed' => $thread->is_closed,
                 'isHidden' => $thread->visible === Thread::HIDDEN,
                 'isNsfw' => (bool) ($thread->getAttribute('is_nsfw') ?? false),
+                'isComplete' => (bool) ($thread->getAttribute('is_complete') ?? false),
+                'isSceneClosed' => (bool) ($thread->getAttribute('is_scene_closed') ?? false),
                 'unread' => $unread[$thread->id] ?? false,
                 'lastPost' => $thread->last_post_at === null ? null : [
                     'by' => Identity::name($thread->lastPosterUser, $thread->lastPosterCharacter),

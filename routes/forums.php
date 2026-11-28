@@ -5,6 +5,7 @@ use App\Http\Controllers\Forums\ForumController;
 use App\Http\Controllers\Forums\ForumIndexController;
 use App\Http\Controllers\Forums\NsfwController;
 use App\Http\Controllers\Forums\PostingController;
+use App\Http\Controllers\Forums\StorylineController;
 use App\Http\Controllers\Forums\ThreadController;
 use App\Http\Controllers\Forums\ThreadListController;
 use App\Http\Controllers\Settings\ForumSettingsController;
@@ -32,6 +33,7 @@ Route::middleware(NoIndex::class)->prefix('forums')->name('forums.')->group(func
         Route::put('drafts', [EditorController::class, 'saveDraft'])->middleware('throttle:60,1')->name('drafts.save');
         Route::delete('drafts/{draft}', [EditorController::class, 'deleteDraft'])->whereNumber('draft')->name('drafts.delete');
         Route::put('t/{thread}/subscription', [ThreadListController::class, 'subscribe'])->whereNumber('thread')->name('threads.subscription');
+        Route::get('threads/lookup', [StorylineController::class, 'lookup'])->middleware('throttle:120,1')->name('threads.lookup');
 
         Route::middleware(['approved', 'throttle:30,1'])->group(function () {
             Route::get('{forum}/new', [PostingController::class, 'create'])->whereNumber('forum')->name('threads.create');
@@ -41,6 +43,10 @@ Route::middleware(NoIndex::class)->prefix('forums')->name('forums.')->group(func
             Route::patch('t/{thread}/nsfw', [NsfwController::class, 'thread'])->whereNumber('thread')->name('threads.nsfw');
             Route::patch('p/{post}/nsfw', [NsfwController::class, 'post'])->whereNumber('post')->name('posts.nsfw');
             Route::patch('p/{post}/identity', [PostingController::class, 'changeIdentity'])->whereNumber('post')->name('posts.identity');
+            // Linked threads and the Complete / Closed tags.
+            Route::put('t/{thread}/tags', [StorylineController::class, 'tags'])->whereNumber('thread')->name('threads.tags');
+            Route::post('t/{thread}/links', [StorylineController::class, 'link'])->whereNumber('thread')->name('threads.links');
+            Route::delete('links/{link}', [StorylineController::class, 'unlink'])->whereNumber('link')->name('threads.unlink');
         });
     });
 
