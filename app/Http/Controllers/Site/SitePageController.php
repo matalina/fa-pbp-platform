@@ -22,6 +22,9 @@ use Inertia\Response;
  * it, and each page's history. All public and indexable; drafts are
  * seen by Site editors only.
  */
+/**
+ * @see LegacyRedirectController for old addresses that moved.
+ */
 class SitePageController extends Controller
 {
     public function __construct(private SitePresenter $presenter, private WikiAccess $access) {}
@@ -46,6 +49,12 @@ class SitePageController extends Controller
 
         $page = WikiPage::query()->site()->where('slug', mb_strtolower($slug))->first();
         $editor = $this->access->editsSitePages($request->user());
+
+        // An old main-site address whose page moved (or became a wiki page).
+        if ($page === null && ($to = LegacyRedirectController::forOldPage($slug)) !== null && $to !== '/'.mb_strtolower($slug)) {
+            return redirect($to, 301);
+        }
+
         abort_if($page === null || ($page->is_draft && ! $editor), 404);
 
         if ($slug !== $page->slug) {

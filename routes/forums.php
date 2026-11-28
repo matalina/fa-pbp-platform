@@ -9,6 +9,7 @@ use App\Http\Controllers\Forums\StorylineController;
 use App\Http\Controllers\Forums\ThreadController;
 use App\Http\Controllers\Forums\ThreadListController;
 use App\Http\Controllers\Settings\ForumSettingsController;
+use App\Http\Controllers\Site\LegacyRedirectController;
 use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +50,11 @@ Route::middleware(NoIndex::class)->prefix('forums')->name('forums.')->group(func
             Route::delete('links/{link}', [StorylineController::class, 'unlink'])->whereNumber('link')->name('threads.unlink');
         });
     });
+
+    // Old MyBB addresses (thread-1300.html, showthread.php?tid=…) redirect.
+    Route::get('{file}', [LegacyRedirectController::class, 'forum'])
+        ->where('file', '[A-Za-z0-9_-]+\.(?:html|php)')
+        ->name('legacy');
 
     Route::get('{forum}/{slug?}', [ForumController::class, 'show'])
         ->whereNumber('forum')

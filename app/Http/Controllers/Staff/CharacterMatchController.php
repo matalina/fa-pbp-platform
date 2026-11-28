@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Staff;
 
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
+use App\Import\ReviewSummary;
 use App\Jobs\RunWikiImport;
 use App\Models\Character;
 use App\Models\ImportMatch;
@@ -89,6 +90,7 @@ class CharacterMatchController extends Controller
             'counts' => ['wikiPages' => $counts(ImportMatch::WIKI_PAGE), 'pastLives' => $counts(ImportMatch::PAST_LIFE)],
             'characters' => $characters->where('is_shared', false)->map(fn (Character $c) => ['id' => $c->id, 'name' => $c->name])->values()->all(),
             'canDecide' => $request->user()->can(Permission::ApproveCharacters->value),
+            'review' => app(ReviewSummary::class)->counts(),
         ]);
     }
 
