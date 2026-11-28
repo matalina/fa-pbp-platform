@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -30,6 +31,9 @@ use Illuminate\Support\Carbon;
  * @property bool $include_signature
  * @property Carbon|null $edited_at
  * @property int|null $edited_by
+ * @property string|null $edit_reason
+ * @property bool $edited_by_moderator
+ * @property int|null $revisions_count
  * @property int $visible
  * @property bool $is_nsfw
  * @property Carbon|null $created_at
@@ -64,6 +68,7 @@ class Post extends Model
             'include_signature' => 'boolean',
             'is_nsfw' => 'boolean',
             'edited_at' => 'datetime',
+            'edited_by_moderator' => 'boolean',
             'visible' => 'integer',
         ];
     }
@@ -129,5 +134,32 @@ class Post extends Model
     public function originalCharacter(): BelongsTo
     {
         return $this->belongsTo(Character::class, 'original_character_id');
+    }
+
+    /** Hidden by a moderator (MyBB's soft delete): moderators still see it. */
+    public const HIDDEN = -1;
+
+    public function isHidden(): bool
+    {
+        // Not $this->visible: inside a model that is Eloquent's own property.
+        return (int) $this->getAttribute('visible') === self::HIDDEN;
+    }
+
+    /**
+     * Earlier versions, newest first.
+     *
+     * @return HasMany<PostRevision, $this>
+     */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(PostRevision::class)->latest('id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'edited_by');
     }
 }

@@ -7,6 +7,7 @@ use App\Formatting\PostFormatter;
 use App\Models\Character;
 use App\Models\Forum;
 use App\Models\Post;
+use App\Models\PostRevision;
 use App\Models\Thread;
 use App\Models\Upload;
 use App\Models\User;
@@ -51,14 +52,34 @@ class PostWriter
         return DB::transaction(fn () => $this->addPost($user, $thread, $message, $as, $options));
     }
 
-    public function edit(User $editor, Post $post, string $message, ?string $subject = null): void
+    /**
+     * Edits a post, keeping the version it replaces (edit history is
+     * public). Moderators give a reason, shown under the post.
+     */
+    public function edit(User $editor, Post $post, string $message, ?string $subject = null, ?string $reason = null, bool $byModerator = false): void
     {
-        DB::transaction(function () use ($editor, $post, $message, $subject) {
+        DB::transaction(function () use ($editor, $post, $message, $subject, $reason, $byModerator) {
+            $isFirst = $post->thread->first_post_id === $post->id;
+
+            if ($message !== $post->message || ($isFirst && $subject !== null && $subject !== $post->thread->subject)) {
+                PostRevision::create([
+                    'post_id' => $post->id,
+                    'subject' => $isFirst ? $post->thread->subject : null,
+                    'message' => $post->message,
+                    'format' => $post->format,
+                    'edited_by' => $editor->id,
+                    'reason' => $reason,
+                    'by_moderator' => $byModerator,
+                ]);
+            }
+
             $post->forceFill([
                 'message' => $message,
                 'parsed' => $this->formatter->parse($message, $post->format),
                 'edited_at' => now(),
                 'edited_by' => $editor->id,
+                'edit_reason' => $reason,
+                'edited_by_moderator' => $byModerator,
             ])->save();
 
             $this->attachUploads($post);

@@ -33,10 +33,12 @@ class PostCards
     {
         $user = $request->user();
         $adult = $this->visibility->canSeeNsfw($user);
-        $staff = $this->access->moderates($user);
+        $forum = $this->access->find($thread->forum_id);
+        $staff = $forum !== null && $this->access->moderatesForum($user, $forum);
 
         $shown = $adult ? $posts : $posts->reject(fn (Post $post) => $post->is_nsfw)->values();
-        $shown->loadMissing(['user', 'character.owner', 'uploads']);
+        $shown->loadMissing(['user', 'character.owner', 'uploads', 'editor']);
+        $shown->loadCount('revisions');
         $html = $this->formatter->renderPosts($shown);
 
         if (! $adult) {
@@ -74,6 +76,14 @@ class PostCards
                 'isNsfw' => $post->is_nsfw,
                 'canEdit' => $mine && ! $thread->is_closed,
                 'canChangeIdentity' => $mine,
+                'isHidden' => $post->isHidden(),
+                'canModerate' => $staff && $user?->isApproved(),
+                'edit' => $post->edited_at === null ? null : [
+                    'by' => $post->edited_by && $post->edited_by !== $post->user_id ? Identity::accountName($post->editor) : null,
+                    'byModerator' => $post->edited_by_moderator,
+                    'reason' => $post->edit_reason,
+                    'historyUrl' => $post->revisions_count > 0 ? "/forums/p/{$post->id}/history" : null,
+                ],
                 'canToggleNsfw' => $mine || ($staff && $user?->isApproved()),
                 'identity' => PostingIdentity::valueFor($post->character_id),
                 // For quoting; quotes of NSFW posts are hidden from readers who can't see them.

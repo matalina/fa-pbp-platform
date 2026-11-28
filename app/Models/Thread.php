@@ -40,6 +40,9 @@ class Thread extends Model
 
     public const VISIBLE = 1;
 
+    /** Hidden by a moderator: moderators still see it. */
+    public const HIDDEN = -1;
+
     protected $guarded = ['id'];
 
     /** @var array<string, mixed> */

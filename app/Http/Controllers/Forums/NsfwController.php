@@ -43,7 +43,7 @@ class NsfwController extends Controller
         $forum = $this->access->find($thread->forum_id);
 
         abort_if($forum === null || ! $this->access->canView($user, $forum), 404);
-        abort_unless($user->isApproved() && ($authorId === $user->id || $this->access->moderates($user)), 403);
+        abort_unless($user->isApproved() && ($authorId === $user->id || $this->access->moderatesForum($user, $forum)), 403);
         $request->validate(['nsfw' => ['required', 'boolean']]);
     }
 }

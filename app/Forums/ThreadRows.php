@@ -38,6 +38,7 @@ class ThreadRows
                 'views' => $thread->views,
                 'isSticky' => $thread->is_sticky,
                 'isClosed' => $thread->is_closed,
+                'isHidden' => $thread->visible === Thread::HIDDEN,
                 'isNsfw' => (bool) ($thread->getAttribute('is_nsfw') ?? false),
                 'unread' => $unread[$thread->id] ?? false,
                 'lastPost' => $thread->last_post_at === null ? null : [

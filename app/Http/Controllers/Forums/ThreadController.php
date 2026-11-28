@@ -58,7 +58,8 @@ class ThreadController extends Controller
             return redirect($model->url().($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301);
         }
 
-        $posts = $this->posts($request, $model)->paginate(self::PER_PAGE)->withQueryString();
+        $moderates = $this->access->moderatesForum($user, $forum);
+        $posts = $this->posts($request, $model, $moderates)->paginate(self::PER_PAGE)->withQueryString();
 
         if ($posts->currentPage() > $posts->lastPage()) {
             return redirect($model->url().'?page='.$posts->lastPage());
@@ -72,7 +73,7 @@ class ThreadController extends Controller
             $reads->markThreadRead($user, $model, $newest);
         }
 
-        $canReply = $this->access->canPost($user, $forum) && (! $model->is_closed || $this->access->moderates($user));
+        $canReply = $this->access->canPost($user, $forum) && (! $model->is_closed || $moderates);
 
         return Inertia::render('forums/Thread', [
             'thread' => [
@@ -83,11 +84,20 @@ class ThreadController extends Controller
                 'isClosed' => $model->is_closed,
                 'isSticky' => $model->is_sticky,
                 'isNsfw' => $model->is_nsfw,
-                'canToggleNsfw' => $user !== null && $user->isApproved() && ($model->user_id === $user->id || $this->access->moderates($user)),
+                'canToggleNsfw' => $user !== null && $user->isApproved() && ($model->user_id === $user->id || $moderates),
                 'readerSeesNsfw' => $this->visibility->canSeeNsfw($user),
                 'startedBy' => Identity::name($model->user, $model->character),
                 'subscribed' => $user ? $subscriptions->isSubscribed($user, $model) : null,
+                'isHidden' => $model->visible === Thread::HIDDEN,
+                'canReport' => $user !== null && $user->isApproved(),
             ],
+            // Moderators of this forum get the thread and post tools.
+            'moderation' => $moderates ? [
+                'forums' => $this->access->all()
+                    ->filter(fn (Forum $f) => ! $f->isCategory() && $this->access->moderatesForum($user, $f))
+                    ->map(fn (Forum $f) => ['id' => $f->id, 'name' => str_repeat('— ', count($f->ancestorIds())).$f->name])
+                    ->values()->all(),
+            ] : null,
             'forum' => ['id' => $forum->id, 'name' => $forum->name, 'url' => $forum->url()],
             'breadcrumb' => [...$presenter->breadcrumb($forum), ['id' => $forum->id, 'name' => $forum->name, 'url' => $forum->url()]],
             'posts' => $cards->cards($request, $model, $posts->getCollection(), ($posts->currentPage() - 1) * self::PER_PAGE + 1),
@@ -161,7 +171,7 @@ class ThreadController extends Controller
         abort_if(
             $model === null || $forum === null
             || ! $this->access->canView($request->user(), $forum)
-            || ! $this->visibility->canSeeThread($request->user(), $model),
+            || ! $this->visibility->canSeeThread($request->user(), $model, $this->access->moderatesForum($request->user(), $forum)),
             404,
         );
 
@@ -171,9 +181,10 @@ class ThreadController extends Controller
     /**
      * @return Builder<Post>
      */
-    private function posts(Request $request, Thread $thread): Builder
+    private function posts(Request $request, Thread $thread, bool $withHidden = false): Builder
     {
-        return Post::query()->visible()
+        // Hidden posts stay visible to moderators, marked as hidden.
+        return Post::query()->whereIn('posts.visible', $withHidden ? [Post::VISIBLE, Post::HIDDEN] : [Post::VISIBLE])
             ->where('thread_id', $thread->id)
             ->orderBy('posts.created_at')->orderBy('posts.id');
     }

@@ -7,6 +7,7 @@ import NsfwNotice from '@/components/forums/NsfwNotice.vue';
 import PageLinks from '@/components/forums/PageLinks.vue';
 import PostArticle from '@/components/forums/PostArticle.vue';
 import ReplyBox from '@/components/forums/ReplyBox.vue';
+import ThreadModeration from '@/components/forums/ThreadModeration.vue';
 import { Bell, BellRegular, LockKeyhole } from '@/lib/icons';
 import type {
     Crumb,
@@ -31,7 +32,10 @@ const props = defineProps<{
         readerSeesNsfw: boolean;
         startedBy: string;
         subscribed: boolean | null;
+        isHidden: boolean;
+        canReport: boolean;
     };
+    moderation: { forums: { id: number; name: string }[] } | null;
     forum: { id: number; name: string; url: string };
     breadcrumb: Crumb[];
     posts: (PostCard | HiddenPost)[];
@@ -46,6 +50,16 @@ const props = defineProps<{
 }>();
 
 const replyBox = ref<InstanceType<typeof ReplyBox> | null>(null);
+
+// Splitting: the moderator ticks the replies to move.
+const splitting = ref(false);
+const selected = ref<number[]>([]);
+
+function select(id: number, on: boolean): void {
+    selected.value = on
+        ? [...new Set([...selected.value, id])]
+        : selected.value.filter((p) => p !== id);
+}
 
 function toggleSubscription(): void {
     router.put(
@@ -128,6 +142,23 @@ const secondary =
             </div>
         </div>
 
+        <p
+            v-if="thread.isHidden"
+            role="status"
+            class="m-0 rounded border border-dashed border-amber-ink/60 bg-amber-bg p-4 text-amber-ink"
+        >
+            This thread is hidden by a moderator: only moderators can see it.
+        </p>
+
+        <ThreadModeration
+            v-if="moderation"
+            v-model:splitting="splitting"
+            :thread="thread"
+            :forum-id="forum.id"
+            :forums="moderation.forums"
+            :selected="selected"
+        />
+
         <PageLinks :pagination="pagination" label="Pages of this thread" />
 
         <template v-for="post in posts" :key="post.id">
@@ -137,7 +168,11 @@ const secondary =
                 :post="post"
                 :subject="thread.subject"
                 :own-identities="ownIdentities"
+                :can-report="thread.canReport"
+                :splitting="splitting"
+                :selected="selected.includes(post.id)"
                 @quote="quote"
+                @select="select"
             />
         </template>
 

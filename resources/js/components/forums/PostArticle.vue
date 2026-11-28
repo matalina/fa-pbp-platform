@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import PostEditor from '@/components/editor/PostEditor.vue';
 import IdentitySelect from '@/components/forums/IdentitySelect.vue';
+import PostModeration from '@/components/forums/PostModeration.vue';
 import { useDates } from '@/composables/useDates';
 import type { IdentityOption, PostCard } from '@/types/forums';
 
@@ -10,9 +11,32 @@ const props = defineProps<{
     post: PostCard;
     subject: string;
     ownIdentities: IdentityOption[];
+    canReport?: boolean;
+    splitting?: boolean;
+    selected?: boolean;
 }>();
 
-const emit = defineEmits<{ quote: [post: PostCard] }>();
+const emit = defineEmits<{
+    quote: [post: PostCard];
+    select: [id: number, on: boolean];
+}>();
+
+// A moderator editing someone else's post gives a reason, shown under it.
+const moderating = computed(
+    () => props.post.canModerate && !props.post.canEdit,
+);
+const reporting = ref(false);
+const report = useForm({ reason: '' });
+
+function sendReport(): void {
+    report.post(`/forums/p/${props.post.id}/report`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            report.reset();
+            reporting.value = false;
+        },
+    });
+}
 
 const { format, relative } = useDates();
 
@@ -22,17 +46,25 @@ const changing = ref(false);
 const edit = useForm({
     message: props.post.source ?? '',
     subject: props.subject,
+    reason: '',
 });
 
 const identity = useForm({ identity: props.post.identity });
 
 function saveEdit(): void {
-    edit.transform((data) =>
-        props.post.isFirst ? data : { message: data.message },
-    ).patch(`/forums/p/${props.post.id}`, {
-        preserveScroll: true,
-        onSuccess: () => (editing.value = false),
-    });
+    edit.transform((data) => ({
+        message: data.message,
+        ...(props.post.isFirst ? { subject: data.subject } : {}),
+        ...(moderating.value ? { reason: data.reason } : {}),
+    })).patch(
+        moderating.value
+            ? `/forums/p/${props.post.id}/moderate`
+            : `/forums/p/${props.post.id}`,
+        {
+            preserveScroll: true,
+            onSuccess: () => (editing.value = false),
+        },
+    );
 }
 
 function saveIdentity(): void {
@@ -64,8 +96,18 @@ const action =
     <article
         :id="`pid${post.id}`"
         :aria-label="`Post ${post.number} by ${post.author.name}`"
-        class="flex scroll-mt-4 flex-wrap overflow-hidden rounded border border-line bg-surface"
+        :class="[
+            'flex scroll-mt-4 flex-wrap overflow-hidden rounded border bg-surface',
+            post.isHidden ? 'border-dashed border-amber-ink/60' : 'border-line',
+            selected ? 'ring-2 ring-brand' : '',
+        ]"
     >
+        <p
+            v-if="post.isHidden"
+            class="m-0 w-full bg-amber-bg px-4 py-2 text-[13px] font-semibold text-amber-ink"
+        >
+            Hidden by a moderator: only moderators can see this post.
+        </p>
         <!-- Wide screens: the author panel on the left. -->
         <aside
             class="hidden max-w-full flex-[1_1_200px] flex-col gap-2 border-r border-line bg-chip/40 p-5 sm:flex"
@@ -195,6 +237,26 @@ const action =
                         {{ edit.errors.subject }}
                     </p>
                 </div>
+                <div v-if="moderating" class="flex flex-col gap-1.5">
+                    <label
+                        :for="`reason-${post.id}`"
+                        class="text-[13px] font-semibold text-subtle"
+                        >Reason for the edit (shown under the post)</label
+                    >
+                    <input
+                        :id="`reason-${post.id}`"
+                        v-model="edit.reason"
+                        maxlength="500"
+                        required
+                        class="min-h-11 rounded border border-line bg-ground px-3 text-ink"
+                    />
+                    <p
+                        v-if="edit.errors.reason"
+                        class="m-0 text-sm text-destructive"
+                    >
+                        {{ edit.errors.reason }}
+                    </p>
+                </div>
                 <PostEditor
                     :id="`edit-${post.id}`"
                     v-model="edit.message"
@@ -229,7 +291,20 @@ const action =
                 v-if="post.editedAt && !editing"
                 class="m-0 text-xs text-subtle italic"
             >
-                Edited {{ format(post.editedAt) }}
+                Edited {{ format(post.editedAt)
+                }}<template v-if="post.edit?.by">
+                    by {{ post.edit.by
+                    }}<template v-if="post.edit.byModerator">
+                        (moderator)</template
+                    ></template
+                ><template v-if="post.edit?.reason"
+                    >: {{ post.edit.reason }}</template
+                ><template v-if="post.edit?.historyUrl">
+                    ·
+                    <a :href="post.edit.historyUrl" class="not-italic"
+                        >earlier versions</a
+                    ></template
+                >
             </p>
 
             <section
@@ -303,7 +378,7 @@ const action =
                     Quote
                 </button>
                 <button
-                    v-if="post.canEdit && !editing"
+                    v-if="(post.canEdit || post.canModerate) && !editing"
                     type="button"
                     :class="action"
                     @click="editing = true"
@@ -326,7 +401,70 @@ const action =
                 >
                     {{ post.isNsfw ? 'Unmark NSFW' : 'Mark NSFW' }}
                 </button>
+                <button
+                    v-if="canReport && !post.isMine"
+                    type="button"
+                    :class="action"
+                    :aria-expanded="reporting ? 'true' : 'false'"
+                    @click="reporting = !reporting"
+                >
+                    Report
+                </button>
+                <label
+                    v-if="splitting && !post.isFirst"
+                    class="flex min-h-10 items-center gap-2 px-3 text-[13px] font-semibold"
+                >
+                    <input
+                        type="checkbox"
+                        class="size-4"
+                        :checked="selected"
+                        @change="
+                            emit(
+                                'select',
+                                post.id,
+                                ($event.target as HTMLInputElement).checked,
+                            )
+                        "
+                    />
+                    Split off
+                </label>
             </div>
+
+            <form
+                v-if="reporting"
+                class="flex flex-wrap items-end gap-2 rounded border border-line p-3"
+                @submit.prevent="sendReport"
+            >
+                <div class="flex min-w-0 flex-[1_1_260px] flex-col gap-1">
+                    <label
+                        :for="`report-${post.id}`"
+                        class="text-[13px] font-semibold text-subtle"
+                        >What’s wrong with this post? The moderators of this
+                        forum will see it.</label
+                    >
+                    <input
+                        :id="`report-${post.id}`"
+                        v-model="report.reason"
+                        maxlength="1000"
+                        class="min-h-11 rounded border border-line bg-ground px-3 text-ink"
+                    />
+                </div>
+                <button
+                    type="submit"
+                    :disabled="report.processing"
+                    class="min-h-11 rounded bg-action px-4 font-semibold text-white"
+                >
+                    Send report
+                </button>
+                <p
+                    v-if="report.errors.reason"
+                    class="m-0 w-full text-sm text-destructive"
+                >
+                    {{ report.errors.reason }}
+                </p>
+            </form>
+
+            <PostModeration v-if="post.canModerate" :post="post" />
         </div>
     </article>
 </template>

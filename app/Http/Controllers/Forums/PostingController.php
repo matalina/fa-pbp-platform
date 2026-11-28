@@ -77,7 +77,7 @@ class PostingController extends Controller
 
         abort_if($forum === null || ! $this->visibility->canSeeThread($request->user(), $model), 404);
         abort_unless($this->access->canPost($request->user(), $forum), 403);
-        abort_if($model->is_closed && ! $this->access->moderates($request->user()), 403, 'This thread is closed.');
+        abort_if($model->is_closed && ! $this->access->moderatesForum($request->user(), $forum), 403, 'This thread is closed.');
 
         $data = $request->validate([
             'message' => ['required', 'string', 'max:'.self::MAX_MESSAGE],
@@ -101,7 +101,8 @@ class PostingController extends Controller
     public function update(Request $request, int $post): RedirectResponse
     {
         $model = $this->ownPost($request, $post);
-        abort_if($model->thread->is_closed && ! $this->access->moderates($request->user()), 403, 'This thread is closed.');
+        $forum = $this->access->find($model->forum_id);
+        abort_if($model->thread->is_closed && ($forum === null || ! $this->access->moderatesForum($request->user(), $forum)), 403, 'This thread is closed.');
 
         $isFirst = $model->thread->first_post_id === $model->id;
         $data = $request->validate([

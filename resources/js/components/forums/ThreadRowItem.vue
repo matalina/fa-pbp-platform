@@ -46,6 +46,11 @@ const count = (n: number): string => n.toLocaleString('en-GB');
                     class="rounded-xs bg-amber-bg px-1.5 py-px text-[11px] font-bold tracking-[0.08em] text-amber-ink"
                     >NSFW</span
                 >
+                <span
+                    v-if="thread.isHidden"
+                    class="rounded-xs border border-dashed border-amber-ink/60 px-1.5 py-px text-[11px] font-bold tracking-[0.08em] text-amber-ink"
+                    >HIDDEN</span
+                >
                 <Link
                     :href="thread.url"
                     :class="[

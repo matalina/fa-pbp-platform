@@ -46,7 +46,7 @@ class ForumController extends Controller
             ->map(fn (Forum $child) => $presenter->row($user, $child))
             ->all();
 
-        $threads = $visibility->limitThreads(Thread::query()->where('forum_id', $model->id), $user)
+        $threads = $visibility->limitThreads(Thread::query()->where('forum_id', $model->id), $user, $access->moderatesForum($user, $model))
             ->orderByDesc('is_sticky')
             ->orderByDesc('last_post_at')
             ->paginate(self::PER_PAGE)

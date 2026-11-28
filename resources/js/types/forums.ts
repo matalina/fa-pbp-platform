@@ -46,6 +46,7 @@ export type ThreadRow = {
     isClosed: boolean;
     isNsfw: boolean;
     isMoved: boolean;
+    isHidden?: boolean;
     unread: boolean;
     lastPost: { by: string; at: string; url: string } | null;
     forum: { id: number; name: string; url: string } | null;
@@ -97,6 +98,14 @@ export type PostCard = {
     isNsfw: boolean;
     canToggleNsfw: boolean;
     hidden: false;
+    isHidden: boolean;
+    canModerate: boolean;
+    edit: {
+        by: string | null;
+        byModerator: boolean;
+        reason: string | null;
+        historyUrl: string | null;
+    } | null;
 };
 
 /** An NSFW post, for a reader who can't see NSFW content: a notice only. */

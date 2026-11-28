@@ -30,9 +30,10 @@ class ThreadVisibility
      * @param  Builder<Thread>  $query
      * @return Builder<Thread>
      */
-    public function limitThreads(Builder $query, ?User $user): Builder
+    public function limitThreads(Builder $query, ?User $user, bool $withHidden = false): Builder
     {
-        $query->where('threads.visible', Thread::VISIBLE);
+        // Moderators also see threads they hid.
+        $query->whereIn('threads.visible', $withHidden ? [Thread::VISIBLE, Thread::HIDDEN] : [Thread::VISIBLE]);
 
         if (! $this->canSeeNsfw($user)) {
             $query->where('threads.is_nsfw', false);
@@ -41,9 +42,9 @@ class ThreadVisibility
         return $query;
     }
 
-    public function canSeeThread(?User $user, Thread $thread): bool
+    public function canSeeThread(?User $user, Thread $thread, bool $moderator = false): bool
     {
-        return $thread->visible === Thread::VISIBLE
+        return ($thread->visible === Thread::VISIBLE || ($moderator && $thread->visible === Thread::HIDDEN))
             && (! $thread->is_nsfw || $this->canSeeNsfw($user));
     }
 }

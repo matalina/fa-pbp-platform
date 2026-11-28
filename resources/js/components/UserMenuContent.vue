@@ -8,6 +8,9 @@ import {
     UserCheck,
     UserIcon,
     UserPen,
+    Flag,
+    ListIcon,
+    ShieldIcon,
 } from '@/lib/icons';
 import {
     DropdownMenuGroup,
@@ -25,7 +28,14 @@ type Props = {
 };
 
 const page = usePage<{
-    staff: { pendingApprovals: number; characters: boolean } | null;
+    staff: {
+        pendingApprovals: number;
+        characters: boolean;
+        review: boolean;
+        moderates: boolean;
+        openReports: number;
+        manageForums: boolean;
+    } | null;
 }>();
 const staff = computed(() => page.props.staff);
 const isAdmin = computed(() => Boolean(page.props.auth?.user?.is_admin));
@@ -54,7 +64,34 @@ defineProps<Props>();
                 Site settings
             </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff" :as-child="true">
+        <DropdownMenuItem v-if="staff?.moderates" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/moderation/reports"
+            >
+                <Flag class="mr-2 h-4 w-4" />
+                Reports ({{ staff.openReports }})
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="staff?.moderates" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/moderation/log"
+            >
+                <ListIcon class="mr-2 h-4 w-4" />
+                Moderation log
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="staff?.manageForums" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer text-ink hover:text-ink"
+                href="/moderation/forums"
+            >
+                <ShieldIcon class="mr-2 h-4 w-4" />
+                Forum moderators
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="staff?.review" :as-child="true">
             <Link
                 class="block w-full cursor-pointer text-ink hover:text-ink"
                 href="/staff/approvals"
@@ -72,7 +109,7 @@ defineProps<Props>();
                 Profile lists
             </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff" :as-child="true">
+        <DropdownMenuItem v-if="staff?.review" :as-child="true">
             <Link
                 class="block w-full cursor-pointer text-ink hover:text-ink"
                 href="/staff/import-review"

@@ -5,8 +5,10 @@ namespace App\Http\Middleware;
 use App\Enums\ApprovalStatus;
 use App\Enums\CharacterStatus;
 use App\Enums\Permission;
+use App\Forums\ForumAccess;
 use App\Models\Character;
 use App\Models\ClaimRequest;
+use App\Models\Report;
 use App\Models\User;
 use App\Support\Appearance;
 use App\Support\SiteSettings;
@@ -51,11 +53,13 @@ class HandleInertiaRequests extends Middleware
     /**
      * What the account menu offers staff, with the queue's waiting count.
      *
-     * @return array{pendingApprovals: int, characters: bool}|null
+     * @return array{pendingApprovals: int, characters: bool, review: bool, moderates: bool, openReports: int, manageForums: bool}|null
      */
     private function staffProps(?User $user): ?array
     {
-        if ($user === null || ! $user->can('review-queue')) {
+        $moderates = $user !== null && $user->can('moderate-any');
+
+        if ($user === null || (! $user->can('review-queue') && ! $moderates)) {
             return null;
         }
 
@@ -70,6 +74,12 @@ class HandleInertiaRequests extends Middleware
                 ? Character::where('status', CharacterStatus::Pending)->count() + ClaimRequest::where('status', ClaimRequest::PENDING)->count()
                 : 0),
             'characters' => $characters,
+            'review' => $user->can('review-queue'),
+            'moderates' => $moderates,
+            'openReports' => $moderates
+                ? Report::where('status', Report::OPEN)->whereIn('forum_id', app(ForumAccess::class)->moderatedIds($user))->count()
+                : 0,
+            'manageForums' => $user->can(Permission::ManageGroups->value),
         ];
     }
 

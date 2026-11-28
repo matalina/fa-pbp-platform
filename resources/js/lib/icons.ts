@@ -34,6 +34,7 @@ import {
     faEnvelopeOpenText,
     faEye,
     faEyeSlash,
+    faFlag,
     faFolder,
     faFont,
     faGear,
@@ -41,6 +42,7 @@ import {
     faItalic,
     faKey,
     faLink,
+    faList,
     faListUl,
     faLock,
     faMagnifyingGlass,
@@ -147,6 +149,9 @@ export const ImageIcon = icon(faImage);
 export const Italic = icon(faItalic);
 export const LinkIcon = icon(faLink);
 export const ListUl = icon(faListUl);
+export const ListIcon = icon(faList);
+export const Flag = icon(faFlag);
+export const ShieldIcon = icon(faShieldHalved);
 export const Letter = icon(faEnvelopeOpenText);
 export const Palette = icon(faPalette);
 export const Paperclip = icon(faPaperclip);

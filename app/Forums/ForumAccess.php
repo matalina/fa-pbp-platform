@@ -30,6 +30,9 @@ class ForumAccess
     /** @var array<int, array<int, int>> user id => group ids */
     private array $userGroups = [];
 
+    /** @var array<int, array<int, int>>|null forum id => moderating group ids */
+    private ?array $forumModerators = null;
+
     /**
      * @return Collection<int, Forum> every active forum, keyed by id, in display order
      */
@@ -47,15 +50,79 @@ class ForumAccess
         return $this->all()->get($id);
     }
 
+    /**
+     * Moderates every forum: Staff, and groups with the moderate-forums permission.
+     */
     public function moderates(?User $user): bool
     {
-        return $user !== null && ($user->isStaff() || $user->hasPermission(Permission::ModerateForums));
+        return $user !== null && ! $user->isDeletedMember()
+            && ($user->isStaff() || $user->hasPermission(Permission::ModerateForums));
+    }
+
+    /**
+     * Moderates this forum: everywhere-moderators, and groups made
+     * moderators of it or of a forum above it.
+     */
+    public function moderatesForum(?User $user, Forum $forum): bool
+    {
+        if ($this->moderates($user)) {
+            return true;
+        }
+
+        if ($user === null || $user->isDeletedMember()) {
+            return false;
+        }
+
+        $this->forumModerators ??= DB::table('forum_moderators')->get()
+            ->groupBy('forum_id')
+            ->map(fn (Collection $rows) => $rows->pluck('group_id')->map(fn ($id) => (int) $id)->all())
+            ->all();
+
+        if ($this->forumModerators === []) {
+            return false;
+        }
+
+        $groups = $this->groupsOf($user);
+
+        foreach ([...$forum->ancestorIds(), $forum->id] as $id) {
+            if (array_intersect($this->forumModerators[$id] ?? [], $groups) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array<int, int> ids of every forum the person moderates
+     */
+    public function moderatedIds(?User $user): array
+    {
+        return $this->all()->filter(fn (Forum $forum) => $this->moderatesForum($user, $forum))->keys()->all();
+    }
+
+    public function moderatesAny(?User $user): bool
+    {
+        return $this->moderates($user) || $this->moderatedIds($user) !== [];
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function groupsOf(User $user): array
+    {
+        return $this->userGroups[$user->id] ??= $user->groups()->pluck('groups.id')->map(fn ($id) => (int) $id)->all();
     }
 
     public function canView(?User $user, Forum $forum): bool
     {
         if (! $forum->is_active) {
             return $this->moderates($user);
+        }
+
+        // A forum's moderators see it, whoever else may.
+        if ($this->moderatesForum($user, $forum)) {
+            return true;
         }
 
         foreach ([...$forum->ancestorIds(), $forum->id] as $id) {
@@ -79,7 +146,7 @@ class ForumAccess
             return false;
         }
 
-        if ($this->moderates($user)) {
+        if ($this->moderatesForum($user, $forum)) {
             return true;
         }
 
@@ -148,9 +215,7 @@ class ForumAccess
             ])->all())
             ->all();
 
-        $groups = $this->userGroups[$user->id] ??= $user->groups()->pluck('groups.id')->map(fn ($id) => (int) $id)->all();
-
-        foreach ($groups as $groupId) {
+        foreach ($this->groupsOf($user) as $groupId) {
             if ($this->groupAccess[$forum->id][$groupId][$what] ?? false) {
                 return true;
             }

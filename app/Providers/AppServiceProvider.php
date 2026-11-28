@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Forums\ForumAccess;
 use App\Models\User;
 use App\Support\SiteSettings;
 use Carbon\CarbonImmutable;
@@ -44,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
         // The shared staff queue: new accounts and characters.
         Gate::define('review-queue', fn (User $user) => $user->hasPermission(Permission::ApproveAccounts)
             || $user->hasPermission(Permission::ApproveCharacters));
+
+        // Moderates at least one forum: Staff, moderate-forums, or a forum's moderator group.
+        Gate::define('moderate-any', fn (User $user) => app(ForumAccess::class)->moderatesAny($user));
 
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn (User $user) => $user->hasPermission($permission));
