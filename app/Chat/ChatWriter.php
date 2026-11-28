@@ -77,7 +77,8 @@ class ChatWriter
         $bot = app(ChatBot::class);
 
         if ($channel->bot_enabled && $bot->isAddressedIn($text)) {
-            ChatBotReply::dispatch($channel->id, $character->name ?? $user->name)->delay(now()->addSecond())->afterCommit();
+            ChatBotReply::dispatch($channel->id, $character->name ?? $user->name, $bot->isGreetingIn($text))
+                ->delay(now()->addSecond())->afterCommit();
         }
 
         return $message;

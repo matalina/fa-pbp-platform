@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Cache;
 /**
  * FAbot, the built-in chat bot that replaces the old IRC one. It greets
  * people when they join a channel with a random welcome, and answers with
- * a random saying when someone says its name. Staff change its name,
+ * a random saying when someone says its name ("How are you, {name}?"
+ * when they also say hi, hey or hello). Staff change its name,
  * avatar, welcomes and sayings, and pick the channels it speaks in.
  *
  * Its messages are saved in the channel's history like anyone's. It never
@@ -29,6 +30,9 @@ class ChatBot
     public const AVATAR_SETTING = 'chat_bot_avatar';
 
     public const GREET_AGAIN_AFTER_HOURS = 6;
+
+    /** The old IRC bot's answer to "hi FAbot". */
+    public const GREETING_REPLY = 'How are you, {name}?';
 
     public function __construct(private SiteSettings $settings) {}
 
@@ -58,11 +62,27 @@ class ChatBot
     }
 
     /**
-     * Answers someone who talked to it, with a random saying.
+     * Whether a message says hi, hey or hello, as whole words (so "this"
+     * and "they" don't count).
      */
-    public function reply(ChatChannel $channel, string $toName): ?ChatMessage
+    public function isGreetingIn(string $text): bool
     {
-        return $channel->bot_enabled ? $this->say($channel, ChatBotLine::SAYING, $toName) : null;
+        return (bool) preg_match('/(?<![\p{L}\p{N}_])(?:hi|hey|hello)(?![\p{L}\p{N}_])/iu', $text);
+    }
+
+    /**
+     * Answers someone who talked to it: "How are you?" to a greeting,
+     * otherwise a random saying.
+     */
+    public function reply(ChatChannel $channel, string $toName, bool $greeting = false): ?ChatMessage
+    {
+        if (! $channel->bot_enabled) {
+            return null;
+        }
+
+        return $greeting
+            ? app(ChatWriter::class)->botSay($channel, str_replace('{name}', $this->plain($toName), self::GREETING_REPLY))
+            : $this->say($channel, ChatBotLine::SAYING, $toName);
     }
 
     /**
@@ -94,9 +114,14 @@ class ChatBot
             return null;
         }
 
-        // Plain text: the name someone chose can't add formatting to the line.
-        $name = str_replace(['[', ']'], ['(', ')'], $toName);
+        return app(ChatWriter::class)->botSay($channel, str_replace('{name}', $this->plain($toName), $line->text));
+    }
 
-        return app(ChatWriter::class)->botSay($channel, str_replace('{name}', $name, $line->text));
+    /**
+     * Plain text: the name someone chose can't add formatting to the line.
+     */
+    private function plain(string $name): string
+    {
+        return str_replace(['[', ']'], ['(', ')'], $name);
     }
 }
