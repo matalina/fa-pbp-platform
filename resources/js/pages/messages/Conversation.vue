@@ -214,16 +214,20 @@ const secondary =
                 </button>
             </div>
             <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
-                <li v-for="person in people" :key="person.id">
+                <li
+                    v-for="person in people"
+                    :key="person.id"
+                    class="flex min-h-11 items-center gap-1"
+                >
                     <a v-if="person.url" :href="person.url">{{
                         person.name
                     }}</a>
                     <span v-else>{{ person.name }}</span>
-                    <span v-if="person.isMe" class="text-subtle"> (you)</span>
+                    <span v-if="person.isMe" class="text-subtle">(you)</span>
                     <button
                         v-if="person.canBlock"
                         type="button"
-                        class="ml-1 min-h-11 px-1 text-[13px] font-semibold text-link"
+                        class="min-h-11 px-1 text-[13px] font-semibold text-link"
                         :aria-label="
                             person.blocked
                                 ? `Unblock ${person.name}`
