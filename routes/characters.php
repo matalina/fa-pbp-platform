@@ -2,12 +2,15 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\Characters\CharacterController;
+use App\Http\Controllers\Characters\StatisticsController;
 use App\Http\Controllers\Staff\ProfileListController;
 use Illuminate\Support\Facades\Route;
 
 // Character profiles: public once approved; owners show only to members.
 Route::prefix('characters')->name('characters.')->group(function () {
     Route::get('/', [CharacterController::class, 'index'])->name('index');
+    Route::get('statistics', [StatisticsController::class, 'statistics'])->name('statistics');
+    Route::get('gods', [StatisticsController::class, 'gods'])->name('gods');
 
     Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('mine', [CharacterController::class, 'mine'])->name('mine');
