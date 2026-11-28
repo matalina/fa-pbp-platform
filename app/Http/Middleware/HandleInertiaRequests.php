@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Chat\ChatAccess;
 use App\Enums\ApprovalStatus;
 use App\Enums\CharacterStatus;
 use App\Enums\Permission;
@@ -83,7 +84,7 @@ class HandleInertiaRequests extends Middleware
             'moderates' => $moderates,
             'openReports' => $moderates
                 ? Report::where('status', Report::OPEN)
-                    ->where(fn ($query) => ReportController::visibleTo($query, app(ForumAccess::class)->moderatedIds($user), app(MessageAccess::class)->moderatesMessages($user)))
+                    ->where(fn ($query) => ReportController::visibleTo($query, app(ForumAccess::class)->moderatedIds($user), app(MessageAccess::class)->moderatesMessages($user), app(ChatAccess::class)->moderatedIds($user)))
                     ->count()
                 : 0,
             'manageForums' => $user->can(Permission::ManageGroups->value),

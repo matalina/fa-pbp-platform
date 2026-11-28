@@ -1,5 +1,6 @@
 <?php
 
+use App\Broadcasting\ChatChannelBroadcast;
 use App\Broadcasting\ConversationChannel;
 use App\Broadcasting\ThreadChannel;
 use App\Broadcasting\UserChannel;
@@ -15,3 +16,4 @@ use Illuminate\Support\Facades\Broadcast;
 Broadcast::channel('App.Models.User.{id}', UserChannel::class);
 Broadcast::channel('forums.thread.{thread}', ThreadChannel::class);
 Broadcast::channel('messages.conversation.{conversation}', ConversationChannel::class);
+Broadcast::channel('chat.channel.{channel}', ChatChannelBroadcast::class);

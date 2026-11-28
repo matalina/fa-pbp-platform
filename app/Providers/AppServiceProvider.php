@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Chat\ChatAccess;
 use App\Enums\Permission;
 use App\Forums\ForumAccess;
 use App\Models\User;
@@ -56,7 +57,8 @@ class AppServiceProvider extends ServiceProvider
         // Staff tools that aren't tied to one permission (the bot list).
         Gate::define('staff', fn (User $user) => $user->isStaff());
 
-        Gate::define('moderate-any', fn (User $user) => app(ForumAccess::class)->moderatesAny($user));
+        Gate::define('moderate-any', fn (User $user) => app(ForumAccess::class)->moderatesAny($user)
+            || app(ChatAccess::class)->moderatesAny($user));
 
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn (User $user) => $user->hasPermission($permission));

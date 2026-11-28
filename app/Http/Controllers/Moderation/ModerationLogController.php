@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Moderation;
 
+use App\Chat\ChatAccess;
 use App\Forums\ForumAccess;
 use App\Forums\Identity;
 use App\Http\Controllers\Controller;
@@ -30,7 +31,9 @@ class ModerationLogController extends Controller
 
         $entries = ModerationEntry::query()
             ->with('user')
-            ->when(! $access->moderates($user), fn (Builder $query) => $query->whereIn('forum_id', $access->moderatedIds($user)))
+            ->when(! $access->moderates($user), fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->whereIn('forum_id', $access->moderatedIds($user))
+                ->orWhereIn('chat_channel_id', app(ChatAccess::class)->moderatedIds($user))))
             ->when($action !== '', fn (Builder $query) => $query->where('action', $action))
             ->when($q !== '', function (Builder $query) use ($q) {
                 $like = '%'.addcslashes($q, '%_\\').'%';
@@ -71,7 +74,8 @@ class ModerationLogController extends Controller
             'filters' => ['q' => $q, 'action' => $action],
             'actions' => collect(['post.edit', 'post.hide', 'post.restore', 'post.delete', 'post.identity', 'thread.lock', 'thread.unlock',
                 'thread.pin', 'thread.unpin', 'thread.move', 'thread.rename', 'thread.hide', 'thread.restore', 'thread.delete',
-                'thread.merge', 'thread.split', 'report.handle', 'moderators.update'])
+                'thread.merge', 'thread.split', 'report.handle', 'moderators.update',
+                'chat.hide', 'chat.restore', 'chat.delete', 'chat.mute', 'chat.remove', 'chat.lift', 'chat.trim'])
                 ->map(fn (string $a) => ['value' => $a, 'label' => ModerationLog::label($a)])->all(),
         ]);
     }

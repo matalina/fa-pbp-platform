@@ -23,6 +23,13 @@ type ReportRow = {
         author: string;
         excerpt: string;
     } | null;
+    chat: {
+        url: string | null;
+        channel: string;
+        author: string | null;
+        excerpt: string | null;
+        isHidden: boolean;
+    } | null;
     handledBy: string | null;
     handledAt: string | null;
     handledNote: string | null;
@@ -130,10 +137,44 @@ const tab = (active: boolean) => [
                                 · by {{ r.message.author }}</span
                             >
                         </template>
+                        <template v-else-if="r.chat">
+                            <span
+                                class="mr-1 rounded-xs border border-line px-1.5 py-px text-[11px] font-bold tracking-[0.08em]"
+                                >CHAT</span
+                            >
+                            <Link v-if="r.chat.url" :href="r.chat.url">{{
+                                r.chat.channel
+                            }}</Link>
+                            <template v-else>{{ r.chat.channel }}</template>
+                            <span
+                                v-if="r.chat.author"
+                                class="font-normal text-subtle"
+                            >
+                                · by {{ r.chat.author }}</span
+                            >
+                            <span
+                                v-if="r.chat.isHidden"
+                                class="ml-1 text-xs text-amber-ink"
+                                >(hidden)</span
+                            >
+                            <span
+                                v-if="!r.chat.excerpt"
+                                class="ml-1 text-xs text-subtle"
+                                >(deleted)</span
+                            >
+                        </template>
                         <template v-else>The post was deleted</template>
                     </p>
                     <span class="text-[13px] text-subtle"
-                        >{{ r.forum ?? (r.message ? 'Private message' : '') }} ·
+                        >{{
+                            r.forum ??
+                            (r.message
+                                ? 'Private message'
+                                : r.chat
+                                  ? 'Chat'
+                                  : '')
+                        }}
+                        ·
                         {{ format(r.at) }}</span
                     >
                 </div>
@@ -152,6 +193,12 @@ const tab = (active: boolean) => [
                     class="m-0 border-l-2 border-line pl-3 text-[15px] text-subtle"
                 >
                     {{ r.message.excerpt }}
+                </blockquote>
+                <blockquote
+                    v-else-if="r.chat?.excerpt"
+                    class="m-0 border-l-2 border-line pl-3 text-[15px] text-subtle"
+                >
+                    {{ r.chat.excerpt }}
                 </blockquote>
 
                 <p v-if="status === 'handled'" class="m-0 text-sm">

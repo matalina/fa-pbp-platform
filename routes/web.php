@@ -23,7 +23,6 @@ Route::get('search', SearchController::class)->middleware([NoIndex::class, 'thro
 
 // Sections built in later phases; the header links to them already.
 foreach ([
-    'chat' => ['Chat', 'Built-in chat with IC and OOC channels comes in a later phase.'],
     'rules' => ['Rules', 'The community rules will be published here before the site opens.'],
     'terms' => ['Terms of Service', 'The Terms of Service will be published here before the site opens.'],
     'privacy' => ['Privacy', 'What The First Age stores about you, and why, will be published here before the site opens.'],
@@ -77,3 +76,4 @@ require __DIR__.'/discord.php';
 require __DIR__.'/messages.php';
 require __DIR__.'/wiki.php';
 require __DIR__.'/comments.php';
+require __DIR__.'/chat.php';

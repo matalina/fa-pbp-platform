@@ -82,4 +82,4 @@ test('only known modes are accepted', function () {
 
 test('placeholder sections and the credits page render in the site frame', function (string $path) {
     $this->get($path)->assertOk();
-})->with(['/forums', '/wiki', '/chat', '/characters', '/search', '/credits']);
+})->with(['/forums', '/wiki', '/characters', '/search', '/credits']);

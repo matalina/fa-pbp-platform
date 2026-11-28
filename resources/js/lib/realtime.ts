@@ -97,5 +97,72 @@ export function listenPrivate<T>(
     return () => stop();
 }
 
+export type PrivateRoom = {
+    /** Sends a client event to the channel's other listeners (typing…). */
+    whisper: (event: string, data: Record<string, unknown>) => void;
+    stop: () => void;
+};
+
+/**
+ * Listens for several events and whispers on one private channel, and
+ * lets the page whisper back (chat's "is typing"). Fails quietly like
+ * listenPrivate.
+ */
+export function joinPrivate(
+    config: RealtimeConfig,
+    channel: string,
+    events: Record<string, (payload: never) => void>,
+    whispers: Record<string, (payload: never) => void> = {},
+    onConnected?: () => void,
+): PrivateRoom {
+    let stopped = false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let subscription: any = null;
+
+    void connect(config)
+        .then((client) => {
+            if (client === null || stopped) {
+                return;
+            }
+
+            subscription = client.private(channel);
+
+            for (const [event, callback] of Object.entries(events)) {
+                subscription.listen(event, callback);
+            }
+
+            for (const [event, callback] of Object.entries(whispers)) {
+                subscription.listenForWhisper(event, callback);
+            }
+
+            // After a dropped connection comes back, catch up.
+            client.connector.pusher?.connection?.bind('connected', () =>
+                onConnected?.(),
+            );
+        })
+        .catch(() => {
+            // Live updates are a bonus; ignore connection failures.
+        });
+
+    return {
+        whisper: (event, data) => subscription?.whisper(event, data),
+        stop: () => {
+            stopped = true;
+
+            if (subscription !== null) {
+                for (const [event, callback] of Object.entries(events)) {
+                    subscription.stopListening(event, callback);
+                }
+
+                for (const event of Object.keys(whispers)) {
+                    subscription.stopListeningForWhisper(event);
+                }
+            }
+
+            echo?.leave(channel);
+        },
+    };
+}
+
 /** The member's unread count changed (App\Events\NotificationsChanged). */
 export const NOTIFICATIONS_CHANGED = '.notifications.changed';
