@@ -2,6 +2,7 @@ import type { App, Component } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
+import StaffLayout from '@/layouts/StaffLayout.vue';
 
 /**
  * What the browser app (app.ts) and the server renderer (ssr.ts) share,
@@ -19,6 +20,11 @@ export function pageLayout(name: string): Component | Component[] {
             return AuthLayout;
         case name.startsWith('settings/'):
             return [AppLayout, SettingsLayout];
+        // The staff area: approvals, moderation and site tools, with a sidebar.
+        case name.startsWith('staff/') ||
+            name.startsWith('admin/') ||
+            name.startsWith('moderation/'):
+            return [AppLayout, StaffLayout];
         default:
             return AppLayout;
     }

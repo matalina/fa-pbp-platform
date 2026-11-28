@@ -24,6 +24,25 @@ const form = useForm({
     forums: [...(props.channel?.forums ?? [])],
 });
 
+// "All public forums": tick or untick every forum that can be sent.
+const pickable = computed(() =>
+    props.forums.filter((f) => f.public && !f.isCategory).map((f) => f.id),
+);
+const allPicked = computed(
+    () =>
+        pickable.value.length > 0 &&
+        pickable.value.every((id) => form.forums.includes(id)),
+);
+const somePicked = computed(
+    () =>
+        !allPicked.value &&
+        pickable.value.some((id) => form.forums.includes(id)),
+);
+
+function toggleAll(on: boolean): void {
+    form.forums = on ? [...pickable.value] : [];
+}
+
 function save(): void {
     const options = {
         preserveScroll: true,
@@ -147,6 +166,21 @@ function test(): void {
                 Only forums everyone can read can be sent. Members-only and
                 private forums never are, and neither are NSFW threads or posts.
             </p>
+            <label
+                class="flex min-h-11 items-center gap-3 border-b border-line pb-1 font-semibold"
+            >
+                <input
+                    type="checkbox"
+                    class="size-[18px] accent-brand"
+                    :checked="allPicked"
+                    :indeterminate="somePicked"
+                    :disabled="pickable.length === 0"
+                    @change="
+                        toggleAll(($event.target as HTMLInputElement).checked)
+                    "
+                />
+                All public forums
+            </label>
             <template v-for="forum in forums" :key="forum.id">
                 <p
                     v-if="forum.isCategory"

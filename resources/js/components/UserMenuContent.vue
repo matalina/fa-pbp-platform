@@ -1,17 +1,7 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import {
-    LogOut,
-    Settings,
-    SlidersIcon,
-    UserCheck,
-    UserIcon,
-    UserPen,
-    Flag,
-    ListIcon,
-    ShieldIcon,
-} from '@/lib/icons';
+import { LogOut, Settings, ShieldIcon, UserIcon, UserPen } from '@/lib/icons';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -21,6 +11,8 @@ import {
 import UserInfo from '@/components/UserInfo.vue';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
+import type { StaffAccess } from '@/lib/staffNav';
+import { staffNav } from '@/lib/staffNav';
 import type { User } from '@/types';
 
 type Props = {
@@ -28,18 +20,19 @@ type Props = {
 };
 
 const page = usePage<{
-    staff: {
-        pendingApprovals: number;
-        characters: boolean;
-        review: boolean;
-        moderates: boolean;
-        openReports: number;
-        manageForums: boolean;
-        isStaff: boolean;
-    } | null;
+    staff: StaffAccess | null;
 }>();
 const staff = computed(() => page.props.staff);
 const isAdmin = computed(() => Boolean(page.props.auth?.user?.is_admin));
+
+// One way into the staff area: its first page, with what is waiting.
+const staffHome = computed(
+    () => staffNav(staff.value, isAdmin.value)[0]?.items[0]?.href ?? null,
+);
+const staffWaiting = computed(
+    () =>
+        (staff.value?.pendingApprovals ?? 0) + (staff.value?.openReports ?? 0),
+);
 
 const handleLogout = () => {
     router.flushAll();
@@ -56,85 +49,20 @@ defineProps<Props>();
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
-        <DropdownMenuItem v-if="isAdmin" :as-child="true">
+        <DropdownMenuItem v-if="staffHome" :as-child="true">
             <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/admin/settings"
-            >
-                <SlidersIcon class="mr-2 h-4 w-4" />
-                Site settings
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff?.moderates" :as-child="true">
-            <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/moderation/reports"
-            >
-                <Flag class="mr-2 h-4 w-4" />
-                Reports ({{ staff.openReports }})
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff?.moderates" :as-child="true">
-            <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/moderation/log"
-            >
-                <ListIcon class="mr-2 h-4 w-4" />
-                Moderation log
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff?.manageForums" :as-child="true">
-            <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/moderation/forums"
+                class="flex w-full cursor-pointer items-center text-ink hover:text-ink"
+                :href="staffHome"
+                data-test="staff-tools"
             >
                 <ShieldIcon class="mr-2 h-4 w-4" />
-                Forum moderators
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff?.review" :as-child="true">
-            <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/staff/approvals"
-            >
-                <UserCheck class="mr-2 h-4 w-4" />
-                Approval queue ({{ staff.pendingApprovals }})
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff?.characters" :as-child="true">
-            <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/staff/profile-lists"
-            >
-                <SlidersIcon class="mr-2 h-4 w-4" />
-                Profile lists
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff?.isStaff" :as-child="true">
-            <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/staff/bots"
-            >
-                <SlidersIcon class="mr-2 h-4 w-4" />
-                Search-engine bots
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff?.isStaff" :as-child="true">
-            <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/staff/discord"
-            >
-                <SlidersIcon class="mr-2 h-4 w-4" />
-                Discord
-            </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="staff?.review" :as-child="true">
-            <Link
-                class="block w-full cursor-pointer text-ink hover:text-ink"
-                href="/staff/import-review"
-            >
-                <UserCheck class="mr-2 h-4 w-4" />
-                Import review
+                Staff tools
+                <span
+                    v-if="staffWaiting > 0"
+                    class="ml-auto rounded-full bg-brand px-2 py-px text-xs font-bold text-white"
+                    >{{ staffWaiting
+                    }}<span class="sr-only"> waiting</span></span
+                >
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">

@@ -55,7 +55,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * What the account menu offers staff, with the queue's waiting count.
      *
-     * @return array{pendingApprovals: int, characters: bool, review: bool, moderates: bool, openReports: int, manageForums: bool, isStaff: bool}|null
+     * @return array{pendingApprovals: int, characters: bool, review: bool, moderates: bool, openReports: int, manageForums: bool, isStaff: bool, uploads: bool}|null
      */
     private function staffProps(?User $user): ?array
     {
@@ -83,6 +83,7 @@ class HandleInertiaRequests extends Middleware
                 : 0,
             'manageForums' => $user->can(Permission::ManageGroups->value),
             'isStaff' => $user->isStaff(),
+            'uploads' => $user->can(Permission::ModerateForums->value),
         ];
     }
 
