@@ -36,7 +36,10 @@ const canUpload = computed(
     () => page.props.auth.user?.approval_status === 'approved',
 );
 
-const form = useForm<ProfileForm>(structuredClone(props.form));
+const form = useForm<ProfileForm>(
+    // A plain copy: props are reactive proxies, which structuredClone refuses.
+    JSON.parse(JSON.stringify(props.form)) as ProfileForm,
+);
 const errors = computed(() => form.errors as Record<string, string>);
 
 const fullName = computed(() => `${form.first_name} ${form.last_name}`.trim());
