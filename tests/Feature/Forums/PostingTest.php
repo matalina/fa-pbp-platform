@@ -240,6 +240,8 @@ test('New posts and private forums: only threads the member can see', function (
 });
 
 test('a new visit starts after 15 minutes away', function () {
+    // Frozen, so the request can't land in the next second.
+    $this->freezeSecond();
     $user = User::factory()->create(['last_active_at' => now()->subHour(), 'last_visit_at' => now()->subDays(2)]);
 
     $this->actingAs($user)->get('/forums');

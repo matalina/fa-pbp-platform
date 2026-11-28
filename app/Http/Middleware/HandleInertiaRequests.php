@@ -100,8 +100,8 @@ class HandleInertiaRequests extends Middleware
                 'gameYear' => $this->settings->gameYear(),
             ],
             'staff' => fn () => $this->staffProps($request->user()),
-            // Who's online, for the footer (counted once a minute).
-            'online' => fn () => app(OnlineList::class)->summary(),
+            // Who's online, for the footer: counts, and names for members.
+            'online' => fn () => app(OnlineList::class)->footer($request->user()),
             // The bell's unread count (it then updates live).
             'notifications' => fn () => $request->user() !== null
                 ? ['unread' => app(Notifier::class)->unreadCount($request->user())]

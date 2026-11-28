@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Forums\ForumAccess;
 use App\Models\User;
 use App\Notifications\StaffNotifications;
+use App\Online\OnlineTracker;
 use App\Support\SiteSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -33,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         $this->configurePermissions();
         // Approval-queue and report notifications follow the items themselves.
         StaffNotifications::register();
+        // Who's online: signing in or out shows straight away.
+        OnlineTracker::register();
     }
 
     /**

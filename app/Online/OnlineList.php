@@ -31,24 +31,64 @@ class OnlineList
     ) {}
 
     /**
-     * The footer line for everyone, counted once a minute.
+     * The footer: counts for everyone, and for signed-in members the names
+     * of the members online (hidden ones only to staff, and to themselves).
+     * The viewer always counts: they are online right now.
      *
-     * @return array{members: int, guests: int, bots: int}
+     * @return array{members: int, guests: int, bots: int, names: array<int, array{name: string, url: string, hidden: bool}>|null}
      */
-    public function summary(): array
+    public function footer(?User $viewer): array
     {
-        return Cache::remember('online-summary', 60, function () {
+        $snapshot = $this->snapshot();
+        $members = $snapshot['members'];
+        $signedIn = $viewer !== null && ! $viewer->isDeletedMember();
+
+        if ($signedIn && ! collect($members)->contains('id', $viewer->id)) {
+            $members[] = ['id' => $viewer->id, 'name' => $viewer->name, 'url' => $viewer->profileUrl(), 'hidden' => (bool) $viewer->hide_online];
+        }
+
+        $staff = $signedIn && $viewer->isStaff();
+        $names = $signedIn
+            ? array_values(array_map(
+                fn (array $m) => ['name' => $m['name'], 'url' => $m['url'], 'hidden' => $m['hidden']],
+                array_filter($members, fn (array $m) => ! $m['hidden'] || $staff || $m['id'] === $viewer->id),
+            ))
+            : null;
+
+        return [
+            'members' => count($members),
+            'guests' => $snapshot['guests'],
+            'bots' => $snapshot['bots'],
+            'names' => $names,
+        ];
+    }
+
+    /**
+     * Who is online, counted at most every 30 seconds for the whole site.
+     *
+     * @return array{members: array<int, array{id: int, name: string, url: string, hidden: bool}>, guests: int, bots: int}
+     */
+    public function snapshot(): array
+    {
+        return Cache::remember('online-summary', 30, function () {
             $counts = $this->recent()
                 ->selectRaw('kind, count(*) as n')->groupBy('kind')
                 ->pluck('n', 'kind');
-            $summary = [
-                'members' => (int) ($counts['member'] ?? 0),
+            $members = User::query()
+                ->whereIn('id', $this->recent()->where('kind', 'member')->select('user_id'))
+                ->whereNull('deleted_member_at')
+                ->orderBy('name')
+                ->get(['id', 'name', 'hide_online', 'deleted_member_at'])
+                ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'url' => $u->profileUrl(), 'hidden' => (bool) $u->hide_online])
+                ->values()->all();
+            $snapshot = [
+                'members' => $members,
                 'guests' => (int) ($counts['guest'] ?? 0),
                 'bots' => (int) ($counts['bot'] ?? 0),
             ];
-            $this->updateRecord(array_sum($summary));
+            $this->updateRecord(count($members) + $snapshot['guests'] + $snapshot['bots']);
 
-            return $summary;
+            return $snapshot;
         });
     }
 

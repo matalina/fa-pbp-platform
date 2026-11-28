@@ -5,8 +5,16 @@ import { computed } from 'vue';
 const page = usePage<{
     site: { gameYear: number };
     auth: { user: unknown };
-    online: { members: number; guests: number; bots: number } | null;
+    online: {
+        members: number;
+        guests: number;
+        bots: number;
+        names: { name: string; url: string; hidden: boolean }[] | null;
+    } | null;
 }>();
+
+// Members online, by name, for signed-in members (hidden ones only to staff).
+const names = computed(() => page.props.online?.names ?? null);
 const gameYear = computed(() => page.props.site.gameYear);
 
 // Who's online: "12 members, 30 guests, 4 bots" for everyone.
@@ -41,6 +49,23 @@ const links = [
             <div class="flex flex-col gap-1">
                 <p class="m-0 font-mono text-xs tracking-[0.12em] uppercase">
                     The First Age · Moscow · {{ gameYear }}
+                </p>
+                <p
+                    v-if="names && names.length > 0"
+                    class="m-0"
+                    data-test="online-names"
+                >
+                    <span class="sr-only">Members online: </span>
+                    <template v-for="(member, index) in names" :key="member.url"
+                        ><Link
+                            :href="member.url"
+                            class="font-semibold text-ink underline-offset-4 hover:text-link hover:underline"
+                            >{{ member.name }}</Link
+                        ><span v-if="member.hidden"> (hidden)</span
+                        ><template v-if="index < names.length - 1"
+                            >,
+                        </template></template
+                    >
                 </p>
                 <p v-if="online" class="m-0" data-test="online-summary">
                     Online now: {{ online

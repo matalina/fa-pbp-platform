@@ -4,18 +4,23 @@ namespace App\Online;
 
 use App\Models\User;
 use App\Support\SiteSettings;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 
 /**
  * Records who is on which page, for Who's online: members by account,
- * guests by (hashed) session, and search-engine bots by name. Writes at
- * most once a minute per visitor unless they move to another page.
- * Addresses and session ids are only ever stored hashed.
+ * guests by (hashed) address and browser, and search-engine bots by name
+ * (staff list; anything else that identifies as a crawler or script, or
+ * sends no browser identification at all, is an "Other bot").
+ * Writes at most once a minute per visitor unless they move to another
+ * page. Addresses are only ever stored hashed.
  */
 class OnlineTracker
 {
@@ -24,7 +29,8 @@ class OnlineTracker
     public function record(Request $request): void
     {
         $user = $request->user();
-        $bot = $user === null ? $this->botName((string) $request->userAgent()) : null;
+        $agent = (string) $request->userAgent();
+        $bot = $user === null ? $this->botName($agent) : null;
 
         if ($user !== null) {
             if ($user->isDeletedMember()) {
@@ -36,11 +42,9 @@ class OnlineTracker
         } elseif ($bot !== null) {
             $key = 'bot:'.Str::limit(Str::slug($bot), 30, '').':'.substr(hash('sha256', (string) $request->ip().config('app.key')), 0, 16);
             $kind = 'bot';
-        } elseif ($request->hasSession()) {
-            $key = 'guest:'.substr(hash('sha256', $request->session()->getId().config('app.key')), 0, 40);
-            $kind = 'guest';
         } else {
-            return;
+            $key = $this->guestKey($request);
+            $kind = 'guest';
         }
 
         $route = $request->route();
@@ -93,13 +97,38 @@ class OnlineTracker
             ['visitor_key'],
             ['kind', 'user_id', 'bot_name', 'path', 'route', 'forum_id', 'thread_id', 'subject_id', 'last_seen_at'],
         );
+    }
 
-        // A guest who signs in becomes a member: drop their guest row.
-        if ($user !== null && $request->hasSession()) {
-            DB::table('online_visitors')
-                ->where('visitor_key', 'guest:'.substr(hash('sha256', $request->session()->getId().config('app.key')), 0, 40))
-                ->delete();
-        }
+    /**
+     * A guest is one browser on one connection (address and browser
+     * identification, hashed): a session would count every cookie-less
+     * request as a new guest. Several people behind one home router with
+     * the same browser count once, as on MyBB.
+     */
+    public function guestKey(Request $request): string
+    {
+        return 'guest:'.substr(hash('sha256', $request->ip().'|'.$request->userAgent().'|'.config('app.key')), 0, 40);
+    }
+
+    /**
+     * Signing in turns the guest into a member, and signing out ends the
+     * member's presence straight away, so nobody counts twice.
+     */
+    public static function register(): void
+    {
+        Event::listen(Login::class, function () {
+            $request = request();
+            DB::table('online_visitors')->where('visitor_key', app(self::class)->guestKey($request))->delete();
+            Cache::forget('online:'.app(self::class)->guestKey($request));
+            Cache::forget('online-summary');
+        });
+
+        Event::listen(Logout::class, function (Logout $event) {
+            if ($event->user instanceof User) {
+                app(self::class)->forget($event->user);
+                Cache::forget('online-summary');
+            }
+        });
     }
 
     /**
@@ -115,8 +144,9 @@ class OnlineTracker
 
     public function botName(string $userAgent): ?string
     {
-        if ($userAgent === '') {
-            return null;
+        // No browser identification at all: a script.
+        if (trim($userAgent) === '') {
+            return self::OTHER_BOT;
         }
 
         foreach ($this->bots() as $bot) {
@@ -125,8 +155,14 @@ class OnlineTracker
             }
         }
 
-        return null;
+        // Crawlers, link previews, uptime checks and scripts that aren't on
+        // the staff list still aren't people.
+        return preg_match(self::AUTOMATED, $userAgent) === 1 ? self::OTHER_BOT : null;
     }
+
+    public const OTHER_BOT = 'Other bot';
+
+    private const AUTOMATED = '/bot\b|bot\/|crawl|spider|slurp|scrape|preview|monitor|uptime|headless|curl\/|wget\/|python-|python\/|httpclient|http-client|go-http|okhttp|java\/|axios\/|node-fetch|libwww|guzzlehttp/i';
 
     public function forget(User $user): void
     {
