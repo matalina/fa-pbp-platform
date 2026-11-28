@@ -25,8 +25,10 @@ use Illuminate\Support\Str;
  * @property int|null $user_id
  * @property string $name
  * @property string $name_key
- * @property string|null $former_name
- * @property string|null $former_name_key
+ * @property string|null $alias_name
+ * @property string|null $alias_key
+ * @property bool $keep_name
+ * @property string|null $secrets
  * @property string $first_name
  * @property string|null $last_name
  * @property CharacterStatus $status
@@ -66,7 +68,7 @@ use Illuminate\Support\Str;
     'first_name', 'last_name', 'status', 'avatar', 'signature',
     'speech_color_light', 'speech_color_dark',
     'age', 'origin', 'occupation', 'is_deceased', 'physical_description',
-    'psychological_description', 'powers', 'talents_other', 'is_reborn',
+    'psychological_description', 'powers', 'secrets', 'talents_other', 'is_reborn',
     'is_channeler', 'current_strength', 'potential_strength', 'channeler_level',
 ])]
 #[Hidden(['legacy_password', 'legacy_salt', 'legacy_password_type'])]
@@ -85,6 +87,7 @@ class Character extends Model
             'profile_edited_at' => 'datetime',
             'profile_imported_at' => 'datetime',
             'is_deceased' => 'boolean',
+            'keep_name' => 'boolean',
             'is_reborn' => 'boolean',
             'is_channeler' => 'boolean',
             'current_strength' => 'integer',

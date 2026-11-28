@@ -94,7 +94,7 @@ const filterButton = (active: boolean) => [
 
     <datalist id="all-characters">
         <option v-for="c in characters" :key="c.id" :value="c.name">
-            {{ c.former ? `was ${c.former}` : '' }}
+            {{ c.former ? `also ${c.former}` : '' }}
         </option>
     </datalist>
 
@@ -252,6 +252,7 @@ const filterButton = (active: boolean) => [
                     list-id="all-characters"
                     :characters="characters"
                     :detail="statsDetail(m)"
+                    name-toggle
                 />
             </ul>
         </section>

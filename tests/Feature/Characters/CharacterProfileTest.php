@@ -220,3 +220,30 @@ test('staff manage the loyalty and talent lists', function () {
 
     $this->actingAs(User::factory()->create())->get('/staff/profile-lists')->assertForbidden();
 });
+
+test('secrets are seen and edited by the owner only', function () {
+    $owner = User::factory()->create();
+    $this->actingAs($owner)->post('/characters', profileData(['secrets' => 'Is secretly a Darkfriend.']))->assertSessionHasNoErrors();
+    $character = Character::where('name', 'Nikolai Brandon')->firstOrFail();
+    $character->forceFill(['status' => CharacterStatus::Approved])->save();
+
+    expect($character->refresh()->secrets)->toBe('Is secretly a Darkfriend.');
+
+    $this->actingAs($owner)->get($character->url())->assertInertia(fn (Assert $page) => $page
+        ->where('character.secrets', 'Is secretly a Darkfriend.')->where('character.canSeeSecrets', true));
+    $this->actingAs($owner)->get("/characters/{$character->id}/edit")->assertInertia(fn (Assert $page) => $page
+        ->where('form.secrets', 'Is secretly a Darkfriend.'));
+
+    $staff = User::factory()->staff()->create();
+    $this->actingAs($staff)->get($character->url())->assertInertia(fn (Assert $page) => $page->where('character.secrets', null));
+    $this->actingAs($staff)->get("/characters/{$character->id}/edit")->assertInertia(fn (Assert $page) => $page->missing('form.secrets'));
+    $this->actingAs(User::factory()->create())->get($character->url())->assertInertia(fn (Assert $page) => $page->where('character.secrets', null));
+    auth()->logout();
+    $this->get($character->url())->assertInertia(fn (Assert $page) => $page->where('character.secrets', null));
+
+    // Staff edits can't change them, and changes never reach the history.
+    $this->actingAs($staff)->put("/characters/{$character->id}", profileData(['secrets' => 'Overwritten']));
+    $this->actingAs($owner)->put("/characters/{$character->id}", profileData(['secrets' => 'A new secret']));
+    expect($character->refresh()->secrets)->toBe('A new secret')
+        ->and(json_encode($character->events()->pluck('changes')))->not->toContain('secret');
+});

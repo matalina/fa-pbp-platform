@@ -46,6 +46,8 @@ Route::middleware(['auth', 'verified', 'can:review-queue', 'staff.2fa'])
         Route::get('/', [ImportReviewController::class, 'index'])->name('index');
         Route::post('matches/{match}', [ImportReviewController::class, 'decide'])
             ->middleware('can:'.Permission::ApproveCharacters->value)->name('decide');
+        Route::post('characters/{character}/keep-name', [ImportReviewController::class, 'keepName'])
+            ->middleware('can:'.Permission::ApproveCharacters->value)->name('keep-name');
         Route::post('folds/{fold}', [ImportReviewController::class, 'fold'])->whereNumber('fold')
             ->middleware('can:'.Permission::ApproveAccounts->value)->name('fold');
         Route::post('rerun', [ImportReviewController::class, 'rerun'])

@@ -375,6 +375,27 @@ const tabClass = (active: boolean) => [
                         {{ character.powers }}
                     </p>
                 </section>
+                <section
+                    v-if="character.canSeeSecrets && character.secrets"
+                    aria-labelledby="secrets-heading"
+                    class="flex flex-col gap-2 rounded border border-dashed border-line p-4"
+                >
+                    <h3
+                        id="secrets-heading"
+                        class="m-0 font-display text-xl font-semibold uppercase"
+                    >
+                        Secrets
+                        <span
+                            class="ml-1 align-middle font-sans text-xs font-semibold tracking-normal text-subtle normal-case"
+                            >only you can see this</span
+                        >
+                    </h3>
+                    <p
+                        class="m-0 text-[15px] leading-relaxed whitespace-pre-line"
+                    >
+                        {{ character.secrets }}
+                    </p>
+                </section>
                 <!-- eslint-disable-next-line vue/no-v-html -- rendered and cleaned on the server -->
                 <div
                     v-if="character.signatureHtml"

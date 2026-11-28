@@ -58,6 +58,7 @@ class ImportProfiles extends Command
                 'profiles_from_mybb_only' => '…from MyBB fields only',
                 'profiles_skipped_edited_on_site' => 'Left alone: edited on the new site',
                 'characters_renamed' => 'Given the full name from their row (old name kept for tags)',
+                'characters_name_kept' => 'Kept their own name (a title); full name kept for tags',
             ],
             'Biographies & Backstory' => [
                 'bio_threads' => 'Threads',

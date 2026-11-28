@@ -10,7 +10,12 @@ export type Match = {
     id: number;
     label: string;
     status: 'auto' | 'suggested' | 'unmatched' | 'confirmed' | 'ignored';
-    character: { id: number; name: string; url: string } | null;
+    character: {
+        id: number;
+        name: string;
+        url: string;
+        keepName?: boolean;
+    } | null;
     data: Record<string, unknown> | null;
     isChosen?: boolean;
 };
@@ -21,7 +26,21 @@ const props = defineProps<{
     characters: { id: number; name: string; former: string | null }[];
     detail?: string | null;
     link?: string | null;
+    /** Statistics rows: offer "keep its current name" for titles like Ascendancy. */
+    nameToggle?: boolean;
 }>();
+
+function toggleKeepName(): void {
+    if (!props.match.character) {
+        return;
+    }
+
+    router.post(
+        `/staff/import-review/characters/${props.match.character.id}/keep-name`,
+        { keep: !props.match.character.keepName },
+        { preserveScroll: true },
+    );
+}
 
 const picking = ref(false);
 const choice = ref('');
@@ -130,6 +149,19 @@ const small =
             >
                 {{
                     match.character ? 'Another character' : 'Choose a character'
+                }}
+            </button>
+            <button
+                v-if="nameToggle && match.character"
+                type="button"
+                :class="small"
+                :aria-pressed="match.character.keepName ? 'true' : 'false'"
+                @click="toggleKeepName"
+            >
+                {{
+                    match.character.keepName
+                        ? 'Keeps its own name (use the full name)'
+                        : 'Keep its own name'
                 }}
             </button>
             <button

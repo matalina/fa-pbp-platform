@@ -79,6 +79,9 @@ class CharacterPresenter
                 ? ['url' => $character->bioThread->url(), 'subject' => $character->bioThread->subject]
                 : null,
             'approvedAt' => $character->approved_at?->toIso8601String(),
+            // Only the owner ever sees a character's secrets: not staff, not other members.
+            'secrets' => $this->isOwner($character, $viewer) ? $character->secrets : null,
+            'canSeeSecrets' => $this->isOwner($character, $viewer),
         ];
     }
 
@@ -110,11 +113,13 @@ class CharacterPresenter
      *
      * @return array<string, mixed>
      */
-    public function form(Character $character): array
+    public function form(Character $character, ?User $editor = null): array
     {
         $character->loadMissing(['options', 'gods', 'otherLives']);
 
         return [
+            // Secrets only for the owner (or a new character, which will be theirs).
+            ...(! $character->exists || $this->isOwner($character, $editor) ? ['secrets' => $character->secrets ?? ''] : []),
             'first_name' => $character->first_name ?? '',
             'last_name' => $character->last_name ?? '',
             'age' => $character->age ?? '',
@@ -161,6 +166,11 @@ class CharacterPresenter
             'name' => Identity::accountName($owner),
             'url' => $owner->isDeletedMember() ? null : $owner->profileUrl(),
         ];
+    }
+
+    public function isOwner(Character $character, ?User $viewer): bool
+    {
+        return $viewer !== null && ! $viewer->isDeletedMember() && $character->user_id !== null && $character->user_id === $viewer->id;
     }
 
     /**

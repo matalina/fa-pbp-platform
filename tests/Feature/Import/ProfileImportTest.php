@@ -33,6 +33,7 @@ beforeEach(function () {
         'fa-import.mybb.connection' => 'mybb_fake',
         'fa-import.wordpress.connection' => 'wp_fake',
         'fa-import.forums.keep_character_forums' => [10],
+        'fa-import.profiles.keep_names' => [],
     ]);
 
     Schema::connection('mybb_fake')->create('mybb_userfields', function (Blueprint $table) {
@@ -148,7 +149,7 @@ test('certain matches give a short-named character its full name, keeping the ol
 
     $nikolai = $this->ascendancy->refresh();
     expect($nikolai->name)->toBe('Nikolai Brandon')
-        ->and($nikolai->former_name)->toBe('Ascendancy')
+        ->and($nikolai->alias_name)->toBe('Ascendancy')
         ->and($this->hood->refresh()->name)->toBe('Hood');
 
     CharacterTags::flush();
@@ -214,4 +215,39 @@ test('imported profile changes are logged on submitted characters', function () 
     expect($this->thalia->events()->where('action', 'imported')->exists())->toBeTrue()
         ->and(Post::count())->toBe(0)
         ->and(User::count())->toBeGreaterThan(0);
+});
+
+test('a character whose name is a title keeps it, with the full name as an alias', function () {
+    config(['fa-import.profiles.keep_names' => [$this->ascendancy->id]]);
+
+    importProfiles();
+
+    $ascendancy = $this->ascendancy->refresh();
+    expect($ascendancy->name)->toBe('Ascendancy')
+        ->and($ascendancy->keep_name)->toBeTrue()
+        ->and($ascendancy->alias_name)->toBe('Nikolai Brandon');
+
+    CharacterTags::flush();
+    expect(CharacterTags::lookup('Nikolai Brandon'))->toBe($ascendancy->id)
+        ->and(CharacterTags::lookup('Ascendancy'))->toBe($ascendancy->id);
+});
+
+test('flagging keep-name after a rename gives the old name back on the next run', function () {
+    importProfiles();
+    expect($this->ascendancy->refresh()->name)->toBe('Nikolai Brandon');
+
+    $staff = User::factory()->staff()->create();
+    $this->actingAs($staff)->post("/staff/import-review/characters/{$this->ascendancy->id}/keep-name", ['keep' => true])
+        ->assertRedirect();
+
+    $report = importProfiles();
+
+    $ascendancy = $this->ascendancy->refresh();
+    expect($ascendancy->name)->toBe('Ascendancy')
+        ->and($ascendancy->alias_name)->toBe('Nikolai Brandon')
+        ->and($report->get('characters_name_kept'))->toBe(1);
+
+    // A further run changes nothing.
+    expect(importProfiles()->get('characters_name_kept'))->toBe(0)
+        ->and($this->ascendancy->refresh()->name)->toBe('Ascendancy');
 });

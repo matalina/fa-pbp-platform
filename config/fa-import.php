@@ -65,6 +65,11 @@ return [
     // in WordPress (Yada Wiki page).
     'profiles' => [
         'statistics_page' => env('FA_IMPORT_STATISTICS_PAGE', 'Character Statistics'),
+
+        // Characters (by uid) whose name is a title the import must not
+        // replace with the full name; the full name becomes their
+        // also-known-as name (Ascendancy, whose full name is Nikolai Brandon).
+        'keep_names' => [13],
     ],
 
     'files' => [

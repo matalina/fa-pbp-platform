@@ -24,15 +24,15 @@ use Illuminate\Support\Facades\DB;
 class CharacterClaim
 {
     /**
-     * The character an old account name means: its name now, or the MyBB
-     * name it had before the import gave it its full name.
+     * The character an old account name means: its name now, or its
+     * also-known-as name (the MyBB name before the import's full name).
      */
     public function find(string $name): ?Character
     {
         $key = Character::keyFor($name);
 
         return Character::query()->where('name_key', $key)->first()
-            ?? Character::query()->where('former_name_key', $key)->orderBy('id')->first();
+            ?? Character::query()->where('alias_key', $key)->orderBy('id')->first();
     }
 
     public function passwordMatches(Character $character, string $password): bool

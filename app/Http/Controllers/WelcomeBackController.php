@@ -58,7 +58,7 @@ class WelcomeBackController extends Controller
             'characters' => $characters->map(fn (Character $c) => [
                 'id' => $c->id,
                 'name' => $c->name,
-                'formerName' => $c->former_name,
+                'formerName' => $c->alias_name,
                 'url' => $c->url(),
                 'status' => $c->status->value,
                 'avatar' => Identity::avatarUrl($c->avatar),

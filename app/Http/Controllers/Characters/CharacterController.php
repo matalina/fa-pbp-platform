@@ -183,7 +183,7 @@ class CharacterController extends Controller
                 'status' => $character->status->value,
                 'isShared' => $character->is_shared,
             ] : null,
-            'form' => $this->presenter->form($character),
+            'form' => $this->presenter->form($character, request()->user()),
             'lists' => [
                 'talents' => ProfileOption::query()->ofKind(ProfileOption::TALENT)->get(['id', 'name']),
                 'loyalties' => ProfileOption::query()->ofKind(ProfileOption::LOYALTY)->get(['id', 'name']),

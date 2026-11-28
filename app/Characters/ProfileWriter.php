@@ -42,6 +42,13 @@ class ProfileWriter
                 }
             }
 
+            // Secrets are the owner's alone: only they can change them, and
+            // they stay out of the history, which staff can read.
+            if (array_key_exists('secrets', $data) && $editor !== null && $editor->id === $character->user_id) {
+                $secrets = trim((string) $data['secrets']);
+                $character->secrets = $secrets === '' ? null : $secrets;
+            }
+
             if (! $character->is_channeler && array_key_exists('is_channeler', $data)) {
                 $character->current_strength = null;
                 $character->potential_strength = null;

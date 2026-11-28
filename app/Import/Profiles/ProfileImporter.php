@@ -42,6 +42,21 @@ class ProfileImporter
 
         /** @var Collection<int, Character> $characters */
         $characters = Character::query()->get()->keyBy('id');
+
+        // Characters whose name is a title, not a name to replace (config, by uid);
+        // staff can flag more on the review screen.
+        foreach ((array) config('fa-import.profiles.keep_names', []) as $uid) {
+            $character = $characters->get((int) $uid);
+
+            if ($character !== null && ! $character->keep_name) {
+                $character->keep_name = true;
+
+                if (! $dry) {
+                    $character->forceFill(['keep_name' => true])->saveQuietly();
+                }
+            }
+        }
+
         $matcher = new NameMatcher($characters);
 
         $run = function () use ($source, $characters, $matcher, $report, $dry) {
@@ -273,7 +288,12 @@ class ProfileImporter
      * Characters imported under a short MyBB account name ("Aeva") take
      * the full name from their Statistics row ("Aeva Morgan") when the
      * match is certain: automatic, or confirmed by staff. The old name is
-     * kept, so [speech=Aeva] still finds them.
+     * kept as the character's also-known-as name, so [speech=Aeva] still
+     * finds them.
+     *
+     * Characters with keep_name (Ascendancy is a title) keep their own
+     * name, and the full name becomes the also-known-as name instead; an
+     * earlier rename is undone.
      *
      * @param  array<string, mixed>|null  $stats
      * @param  Collection<int, Character>  $characters
@@ -287,7 +307,15 @@ class ProfileImporter
 
         $full = trim((string) preg_replace(['/\([^)]*\)\s*$/u', '/\s+/u'], ['', ' '], (string) $stats['name']));
 
-        if ($full === '' || Character::keyFor($full) === Character::keyFor($character->name)) {
+        if ($full === '') {
+            return [];
+        }
+
+        if ($character->keep_name) {
+            return $this->keepName($character, $full, $report, $dry);
+        }
+
+        if (Character::keyFor($full) === Character::keyFor($character->name)) {
             return [];
         }
 
@@ -301,11 +329,43 @@ class ProfileImporter
 
         $report->add('characters_renamed');
 
-        if (! $dry && $character->former_name === null) {
-            $character->forceFill(['former_name' => $character->name, 'former_name_key' => Character::keyFor($character->name)]);
+        if (! $dry) {
+            $character->forceFill(['alias_name' => $character->name, 'alias_key' => Character::keyFor($character->name)]);
         }
 
-        $words = explode(' ', $full, 2);
+        return self::splitName($full);
+    }
+
+    /**
+     * @return array{first_name?: string, last_name?: string|null}
+     */
+    private function keepName(Character $character, string $full, ProfileImportReport $report, bool $dry): array
+    {
+        $fullKey = Character::keyFor($full);
+        $rename = [];
+
+        // Renamed by an earlier run: take the old name back.
+        if (Character::keyFor($character->name) === $fullKey && $character->alias_name !== null) {
+            $rename = self::splitName($character->alias_name);
+        } elseif (Character::keyFor($character->name) === $fullKey || $character->alias_key === $fullKey) {
+            return [];
+        }
+
+        $report->add('characters_name_kept');
+
+        if (! $dry) {
+            $character->forceFill(['alias_name' => $full, 'alias_key' => $fullKey]);
+        }
+
+        return $rename;
+    }
+
+    /**
+     * @return array{first_name: string, last_name: string|null}
+     */
+    private static function splitName(string $name): array
+    {
+        $words = explode(' ', trim($name), 2);
 
         return ['first_name' => $words[0], 'last_name' => $words[1] ?? null];
     }

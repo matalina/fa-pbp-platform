@@ -336,6 +336,27 @@ const small =
             </div>
         </fieldset>
 
+        <fieldset v-if="form.secrets !== undefined" :class="fieldsetClass">
+            <legend :class="legendClass">Secrets</legend>
+            <div class="flex flex-col gap-1.5">
+                <label for="secrets" :class="labelClass"
+                    >What only you should know</label
+                >
+                <textarea
+                    id="secrets"
+                    v-model="form.secrets"
+                    rows="5"
+                    aria-describedby="secrets-help"
+                    :class="area"
+                />
+                <p id="secrets-help" class="m-0 text-[13px] text-subtle">
+                    Only you can see this: not other members, not visitors, not
+                    staff. It isn’t part of the application and isn’t kept in
+                    the edit history.
+                </p>
+            </div>
+        </fieldset>
+
         <fieldset :class="fieldsetClass">
             <legend :class="legendClass">Loyalty</legend>
             <ul class="m-0 flex list-none flex-col gap-2 p-0">

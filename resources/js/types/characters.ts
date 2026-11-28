@@ -41,6 +41,8 @@ export type CharacterProfile = CharacterSummary & {
     colours: { light: string | null; dark: string | null };
     bioThread: { url: string; subject: string } | null;
     approvedAt: string | null;
+    secrets: string | null;
+    canSeeSecrets: boolean;
 };
 
 export type StoryThread = {
@@ -72,6 +74,8 @@ export type ProfileForm = {
     physical_description: string;
     psychological_description: string;
     powers: string;
+    /** Only present for the owner. */
+    secrets?: string;
     talents: number[];
     talents_other: string;
     loyalties: { id: number; detail: string }[];

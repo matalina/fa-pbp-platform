@@ -29,7 +29,7 @@ class ImportReviewController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $characters = Character::query()->orderBy('name')->get(['id', 'name', 'first_name', 'last_name', 'former_name', 'bio_thread_id', 'is_shared'])->keyBy('id');
+        $characters = Character::query()->orderBy('name')->get(['id', 'name', 'first_name', 'last_name', 'alias_name', 'keep_name', 'bio_thread_id', 'is_shared'])->keyBy('id');
 
         $matches = ImportMatch::query()->orderBy('status')->orderBy('source_label')->get()
             ->groupBy('kind');
@@ -39,7 +39,12 @@ class ImportReviewController extends Controller
             'label' => $m->source_label,
             'status' => $m->status,
             'character' => $m->character_id && $characters->has($m->character_id)
-                ? ['id' => $m->character_id, 'name' => $characters[$m->character_id]->name, 'url' => $characters[$m->character_id]->url()]
+                ? [
+                    'id' => $m->character_id,
+                    'name' => $characters[$m->character_id]->name,
+                    'url' => $characters[$m->character_id]->url(),
+                    'keepName' => $characters[$m->character_id]->keep_name,
+                ]
                 : null,
             'data' => $m->data,
         ];
@@ -64,7 +69,8 @@ class ImportReviewController extends Controller
             'characters' => $characters->map(fn (Character $c) => [
                 'id' => $c->id,
                 'name' => $c->name,
-                'former' => $c->former_name,
+                'former' => $c->alias_name,
+                'keepName' => $c->keep_name,
             ])->values()->all(),
             'canRerun' => $user->can(Permission::ApproveCharacters->value),
         ]);
@@ -93,6 +99,23 @@ class ImportReviewController extends Controller
             // The next run matches it afresh.
             default => ['status' => ImportMatch::SUGGESTED, 'decided_by' => null],
         })->save();
+
+        return back();
+    }
+
+    /**
+     * A character whose name is a title keeps it: the import stores the
+     * Statistics row's full name as its also-known-as name instead of
+     * renaming it. Applied on the next run of the profile import.
+     */
+    public function keepName(Request $request, Character $character): RedirectResponse
+    {
+        $data = $request->validate(['keep' => ['required', 'boolean']]);
+        $character->forceFill(['keep_name' => $data['keep']])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $data['keep']
+            ? "{$character->name} keeps its name. Run the profile import again to apply it."
+            : "{$character->name} takes its full name on the next import run."]);
 
         return back();
     }

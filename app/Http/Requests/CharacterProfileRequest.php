@@ -44,6 +44,7 @@ class CharacterProfileRequest extends FormRequest
             'physical_description' => ['nullable', 'string', 'max:'.self::LONG_TEXT_MAX],
             'psychological_description' => ['nullable', 'string', 'max:'.self::LONG_TEXT_MAX],
             'powers' => ['nullable', 'string', 'max:'.self::LONG_TEXT_MAX],
+            'secrets' => ['nullable', 'string', 'max:'.self::LONG_TEXT_MAX],
             'talents' => ['array', 'max:30'],
             'talents.*' => ['integer'],
             'talents_other' => ['nullable', 'string', 'max:500'],

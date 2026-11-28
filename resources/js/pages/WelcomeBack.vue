@@ -436,8 +436,7 @@ const quiet =
                                 <span
                                     v-if="c.formerName"
                                     class="block text-xs text-subtle"
-                                    >was {{ c.formerName }} on the old
-                                    forum</span
+                                    >also known as {{ c.formerName }}</span
                                 >
                             </span>
                         </li>

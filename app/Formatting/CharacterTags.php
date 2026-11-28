@@ -38,12 +38,13 @@ class CharacterTags
 
         if (! array_key_exists($key, self::$cache)) {
             $query = Character::query();
-            // A name a character had before the import gave it its full
-            // name ("Aeva" for "Aeva Morgan") still finds it.
+            // A character's also-known-as name finds it too: its old MyBB
+            // name ("Aeva" for "Aeva Morgan"), or its full name when its
+            // name is a title ("Nikolai Brandon" for "Ascendancy").
             $id = ctype_digit($who)
                 ? $query->whereKey((int) $who)->value('id')
                 : ($query->where('name_key', $key)->value('id')
-                    ?? Character::query()->where('former_name_key', $key)->orderBy('id')->value('id'));
+                    ?? Character::query()->where('alias_key', $key)->orderBy('id')->value('id'));
 
             self::$cache[$key] = (int) ($id ?? 0);
         }
