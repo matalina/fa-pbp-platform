@@ -9,6 +9,8 @@ use App\Import\MyBB\RemoteFiles;
 use App\Import\Profiles\NameMatcher;
 use App\Models\Character;
 use App\Models\CharacterThread;
+use App\Models\Comment;
+use App\Models\Forum;
 use App\Models\ImportMatch;
 use App\Models\Post;
 use App\Models\Thread;
@@ -57,6 +59,9 @@ class WikiImporter
 
     private bool $dry = false;
 
+    /** Bios move onto characters and the Biographies forum is archived. */
+    private bool $mergeThreads = false;
+
     public function __construct(private PageWriter $writer, private RemoteFiles $files, private PostFormatter $formatter, private ProfileWriter $profiles) {}
 
     /**
@@ -101,6 +106,10 @@ class WikiImporter
 
         $stories = [];
         $done = 0;
+        $useThreads = (bool) ($config['seed_bios_from_threads'] ?? true);
+        $this->mergeThreads = $useThreads && (bool) ($config['merge_bio_threads'] ?? true);
+        // Each bio thread's first post, read once: it fills empty profile fields.
+        $applications = $useThreads ? $this->applications($characters) : [];
 
         foreach ($pages as $id => $page) {
             $converted = $this->converter()->convert((string) $page->post_content);
@@ -111,7 +120,19 @@ class WikiImporter
             $characterId = $merged[$id] ?? null;
 
             if ($characterId !== null && $characters->has($characterId)) {
-                $this->saveBio($page, $converted['html'], $characters[$characterId], $authors);
+                $html = $converted['html'];
+
+                // The bio thread's leftovers join the wiki page, so the thread can go.
+                if ($this->mergeThreads && isset($applications[$characterId])) {
+                    $extra = $this->bioBlocks($applications[$characterId]['sections'], $characters[$characterId]);
+
+                    if (trim(strip_tags($extra, '<img>')) !== '') {
+                        $html .= '<h2>From the original application</h2>'.$extra;
+                        $this->report->add('wiki_bios_with_application_added');
+                    }
+                }
+
+                $this->saveBio($page, $html, $characters[$characterId], $authors);
             } else {
                 $this->saveWikiPage($page, $converted['html'], $isPastLife, $categories, $authors);
             }
@@ -125,8 +146,12 @@ class WikiImporter
         $this->mergeMythos($mythos, $pages, $authors);
         $this->hideStoryThreads($stories, $characters);
 
-        if ((bool) ($config['seed_bios_from_threads'] ?? true)) {
-            $this->seedBiosFromThreads($characters);
+        if ($useThreads) {
+            $this->seedBiosFromThreads($characters, $applications);
+        }
+
+        if ($this->mergeThreads) {
+            $this->retireBioForums($characters, $authors);
         }
 
         foreach ($this->rewriter->counts as $key => $n) {
@@ -802,16 +827,13 @@ class WikiImporter
      * bio page's blocks. The thread stays linked from the profile.
      *
      * @param  Collection<int, Character>  $characters
+     * @param  array<int, array{sections: list<array{label: string|null, text: string}>, found: int, post: Post}>  $applications
      */
-    private function seedBiosFromThreads(Collection $characters): void
+    private function seedBiosFromThreads(Collection $characters, array $applications): void
     {
-        $fresh = Character::query()->whereIn('id', $characters->keys())->with('gods')->get()->keyBy('id');
+        $fresh = Character::query()->whereIn('id', array_keys($applications))->get()->keyBy('id');
 
         foreach ($fresh as $character) {
-            if ($character->bio_thread_id === null) {
-                continue;
-            }
-
             $page = $character->bio_page_id ? WikiPage::query()->find($character->bio_page_id) : null;
 
             // A bio from a wiki page, or one written on the site, stays as it is.
@@ -819,22 +841,8 @@ class WikiImporter
                 continue;
             }
 
-            $thread = Thread::query()->find($character->bio_thread_id);
-            $post = $thread?->first_post_id ? Post::query()->find($thread->first_post_id) : null;
-
-            if ($post === null) {
-                continue;
-            }
-
-            $parsed = BioThreadParser::parse((string) $post->message);
-            $this->report->add('bio_threads_read');
-            $filled = $this->fillProfile($character, $parsed['fields']);
-            $this->report->add('profile_fields_filled_from_threads', $filled);
-
-            if ($filled > 0) {
-                $this->report->add('profiles_filled_from_threads');
-            }
-
+            $parsed = $applications[$character->id];
+            $post = $parsed['post'];
             $this->report->add($parsed['found'] === 0 ? 'bios_all_blocks' : 'bios_fields_found');
             $html = $this->bioBlocks($parsed['sections'], $character);
 
@@ -865,6 +873,166 @@ class WikiImporter
             ]);
             $character->forceFill(['bio_page_id' => $page->id])->saveQuietly();
         }
+    }
+
+    /**
+     * Reads every character's bio thread (its first post, the old
+     * application) once, and fills the profile's empty fields from it.
+     *
+     * @param  Collection<int, Character>  $characters
+     * @return array<int, array{sections: list<array{label: string|null, text: string}>, found: int, post: Post}>
+     */
+    private function applications(Collection $characters): array
+    {
+        $out = [];
+        $fresh = Character::query()->whereIn('id', $characters->keys())->whereNotNull('bio_thread_id')->with('gods')->get();
+
+        foreach ($fresh as $character) {
+            $thread = Thread::query()->find($character->bio_thread_id);
+            $post = $thread?->first_post_id ? Post::query()->find($thread->first_post_id) : null;
+
+            if ($post === null) {
+                continue;
+            }
+
+            $parsed = BioThreadParser::parse((string) $post->message);
+            $this->report->add('bio_threads_read');
+            $filled = $this->fillProfile($character, $parsed['fields']);
+            $this->report->add('profile_fields_filled_from_threads', $filled);
+
+            if ($filled > 0) {
+                $this->report->add('profiles_filled_from_threads');
+            }
+
+            $out[$character->id] = ['sections' => $parsed['sections'], 'found' => $parsed['found'], 'post' => $post];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The Biographies forum goes: replies to each character's bio thread
+     * become comments on the character, bios that belong to no single
+     * character (NPCs, second bios) become wiki pages in the NPCs category
+     * (or join an NPC page that already has that name), each thread's
+     * address leads to where it went, and the forum is archived for staff.
+     *
+     * @param  Collection<int, Character>  $characters
+     * @param  array<int, int>  $authors
+     */
+    private function retireBioForums(Collection $characters, array $authors): void
+    {
+        $roots = (array) config('fa-import.forums.keep_character_forums', []);
+        $forums = Forum::query()->get()->filter(fn (Forum $f) => in_array($f->id, $roots, true) || array_intersect($roots, $f->ancestorIds()) !== []);
+
+        if ($forums->isEmpty()) {
+            return;
+        }
+
+        $chosen = Character::query()->whereNotNull('bio_thread_id')->get(['id', 'first_name', 'last_name', 'name', 'bio_thread_id'])->keyBy('bio_thread_id');
+        $threads = Thread::query()->whereIn('forum_id', $forums->pluck('id'))->whereNull('moved_to_id')->visible()->orderBy('id')->get();
+        $npcs = $this->dry ? null : WikiCategory::query()->firstOrCreate(['slug' => 'npcs'], ['name' => 'NPCs', 'position' => 99]);
+        $byTitle = WikiPage::query()->wiki()->get(['id', 'title', 'slug', 'wp_post_id', 'source_thread_id', 'content'])
+            ->keyBy(fn (WikiPage $p) => NameMatcher::loose($p->title));
+
+        foreach ($threads as $thread) {
+            $first = $thread->first_post_id ? Post::query()->find($thread->first_post_id) : null;
+            $replies = Post::query()->visible()->where('thread_id', $thread->id)->whereKeyNot((int) $thread->first_post_id)->orderBy('created_at')->orderBy('id')->get();
+            $character = $chosen->get($thread->id);
+
+            if ($character !== null) {
+                $target = [Comment::CHARACTER, $character->id, $character->url()];
+                $this->report->add('bio_threads_on_characters');
+            } else {
+                if ($first === null) {
+                    continue;
+                }
+
+                $page = $this->npcPage($thread, $first, $byTitle, $npcs, $authors);
+                $target = [Comment::WIKI_PAGE, $page->id, $page->url()];
+                $this->report->add('npc_bios_to_wiki');
+            }
+
+            foreach ($replies as $reply) {
+                $this->report->add('replies_to_comments');
+
+                if (! $this->dry) {
+                    Comment::query()->updateOrCreate(['from_post_id' => $reply->id], [
+                        'commentable_type' => $target[0],
+                        'commentable_id' => $target[1],
+                        'user_id' => $reply->user_id,
+                        'character_id' => $reply->character_id,
+                        'message' => $reply->message,
+                        'created_at' => $reply->created_at,
+                        'updated_at' => $reply->edited_at ?? $reply->created_at,
+                    ]);
+                }
+            }
+
+            if (! $this->dry) {
+                $thread->forceFill(['redirect_to' => $target[2]])->saveQuietly();
+            }
+        }
+
+        if (! $this->dry) {
+            Forum::query()->whereIn('id', $forums->pluck('id'))->update(['is_archived' => true]);
+        }
+
+        $this->report->set('bio_forums_archived', $forums->count());
+    }
+
+    /**
+     * An NPC's bio thread as a wiki page in NPCs: a new page, or added to
+     * the NPC page that already has its name (once).
+     *
+     * @param  Collection<string, WikiPage>  $byTitle
+     * @param  array<int, int>  $authors
+     */
+    private function npcPage(Thread $thread, Post $first, Collection $byTitle, ?WikiCategory $npcs, array $authors): WikiPage
+    {
+        $title = trim((string) preg_replace('/\s*\((?:npc|deceased|retired)\)\s*$/i', '', $thread->subject)) ?: $thread->subject;
+        $html = $this->formatter->renderText((string) $first->message, $first->character_id, null);
+        $existing = WikiPage::query()->where('source_thread_id', $thread->id)->first();
+        $named = $existing === null ? $byTitle->get(NameMatcher::loose($title)) : null;
+
+        if ($this->dry) {
+            return $existing ?? $named ?? new WikiPage(['slug' => 'dry-run']);
+        }
+
+        // The NPC already has a wiki page: the application joins it, once.
+        if ($named !== null && $named->source_thread_id === null) {
+            if (! $this->editedOnSite($named) && ! str_contains($named->content, 'From the original application')) {
+                $this->writer->save($named, ['content' => $named->content.'<h2>From the original application</h2>'.$html], null, [
+                    'is_import' => true, 'note' => 'Added the bio thread from the forum',
+                ]);
+            }
+
+            $this->report->add('npc_bios_joined_pages');
+
+            return $named;
+        }
+
+        $page = $existing ?? new WikiPage(['kind' => WikiPage::WIKI]);
+
+        if ($page->exists && $this->editedOnSite($page)) {
+            return $page;
+        }
+
+        if ($page->exists) {
+            $page->revisions()->delete();
+        }
+
+        $page->source_thread_id = $thread->id;
+        $user = $first->user_id ? User::query()->find($first->user_id) : null;
+        $this->writer->save($page, [
+            'title' => $title,
+            'slug' => $page->slug ?? $this->freeSlug($title),
+            'content' => $html,
+            'categories' => $npcs ? [$npcs->id] : [],
+        ], $user, ['is_import' => true, 'at' => $first->created_at, 'note' => 'Moved from the Biographies forum']);
+        $this->report->add('npc_bios_new_pages');
+
+        return $page;
     }
 
     /**

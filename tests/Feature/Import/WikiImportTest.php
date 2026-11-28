@@ -5,6 +5,7 @@ use App\Import\Wiki\WikiSource;
 use App\Import\Wiki\WordPressConverter;
 use App\Models\Character;
 use App\Models\CharacterThread;
+use App\Models\Comment;
 use App\Models\Forum;
 use App\Models\Group;
 use App\Models\ImportMatch;
@@ -117,7 +118,20 @@ Quill grew up by the river.
 Later the city called.']);
     $this->thread->forceFill(['first_post_id' => $post->id])->save();
     $this->noWiki->forceFill(['bio_thread_id' => $this->thread->id])->save();
-    $this->hidden = Thread::factory()->create(['forum_id' => $forum->id]);
+    $this->hidden = Thread::factory()->create(['forum_id' => Forum::factory()->create()->id]);
+    config(['fa-import.forums.keep_character_forums' => [$forum->id]]);
+    $this->bioForum = $forum;
+
+    // Zora has a wiki page and a bio thread with a reply; an NPC has only a thread.
+    $this->zoraThread = Thread::factory()->create(['forum_id' => $forum->id, 'subject' => 'Zora Example']);
+    $first = Post::factory()->create(['thread_id' => $this->zoraThread->id, 'forum_id' => $forum->id, 'user_id' => $this->player->id, 'character_id' => $this->character->id, 'message' => "[b]Occupation:[/b] Archivist\n[b]Mother:[/b] Unknown"]);
+    $this->reply = Post::factory()->create(['thread_id' => $this->zoraThread->id, 'forum_id' => $forum->id, 'user_id' => $this->editor->id, 'character_id' => null, 'message' => 'Approved, welcome!']);
+    $this->zoraThread->forceFill(['first_post_id' => $first->id])->save();
+    $this->character->forceFill(['bio_thread_id' => $this->zoraThread->id])->save();
+
+    $this->npcThread = Thread::factory()->create(['forum_id' => $forum->id, 'subject' => 'Old Barkeep (NPC)']);
+    $npcPost = Post::factory()->create(['thread_id' => $this->npcThread->id, 'forum_id' => $forum->id, 'user_id' => $this->player->id, 'character_id' => null, 'message' => 'Runs the bar by the river.']);
+    $this->npcThread->forceFill(['first_post_id' => $npcPost->id])->save();
 
     $page = function (int $id, string $title, string $slug, string $content, array $terms, string $type = 'yada_wiki') use ($db) {
         $db->table('wp_posts')->insert(['ID' => $id, 'post_title' => $title, 'post_name' => $slug, 'post_status' => 'publish', 'post_type' => $type, 'post_content' => $content, 'post_author' => 7]);
@@ -194,7 +208,7 @@ test('the import brings the wiki across: pages, images, bios, past lives and Myt
         ->and($quill->psychological_description)->toBe('Quiet and careful.')
         ->and($quill->current_strength)->toBe(12)
         ->and($quill->is_channeler)->toBeTrue()
-        ->and($report->get('profile_fields_filled_from_threads'))->toBe(4)
+        ->and($report->get('profile_fields_filled_from_threads'))->toBe(5)
         ->and(WikiPage::query()->find($quill->bio_page_id)?->content)->toContain('Quill grew up by the river.')
         ->toContain('Birthday')
         ->not->toContain('Kazan')
@@ -216,10 +230,44 @@ test('the import brings the wiki across: pages, images, bios, past lives and Myt
     ImportMatch::query()->where('kind', ImportMatch::PAST_LIFE)->update(['status' => ImportMatch::IGNORED, 'character_id' => null]);
     app(WikiImporter::class)->run(WikiSource::fromConfig());
 
-    expect(WikiPage::query()->count())->toBe(5)
+    expect(WikiPage::query()->count())->toBe(6)
         ->and($elder->fresh()->past_life_of_id)->toBeNull()
         ->and($moscow->revisions()->count())->toBe(1)
         ->and(substr_count($bannik->fresh()->content, 'Only the post knows this.'))->toBe(1);
+});
+
+test('bios move onto characters and the Biographies forum is archived', function () {
+    app(WikiImporter::class)->run(WikiSource::fromConfig());
+    $zora = $this->character->fresh();
+
+    // The thread filled the empty field; what had no field joined the wiki bio.
+    expect($zora->occupation)->toBe('Archivist')
+        ->and(WikiPage::query()->find($zora->bio_page_id)->content)->toContain('Zora’s story.')
+        ->toContain('From the original application')
+        ->toContain('Mother');
+
+    // The reply is a comment on Zora; the NPC bio is a wiki page in NPCs.
+    $comment = Comment::query()->where('from_post_id', $this->reply->id)->sole();
+    expect($comment->commentable_type)->toBe(Comment::CHARACTER)
+        ->and($comment->commentable_id)->toBe($zora->id)
+        ->and($comment->user_id)->toBe($this->editor->id);
+
+    $npc = WikiPage::query()->where('source_thread_id', $this->npcThread->id)->sole();
+    expect($npc->title)->toBe('Old Barkeep')
+        ->and($npc->categories->pluck('slug')->all())->toBe(['npcs'])
+        ->and($npc->content)->toContain('Runs the bar');
+
+    // Members are sent from the old threads to where they went; staff still see them.
+    expect($this->bioForum->fresh()->is_archived)->toBeTrue();
+    $this->actingAs($this->player)->get($this->zoraThread->url())->assertRedirect($zora->url());
+    $this->actingAs($this->player)->get($this->npcThread->url())->assertRedirect('/wiki/'.$npc->slug);
+    $this->actingAs(User::factory()->staff()->create())->get($this->zoraThread->url())->assertOk();
+
+    // A second run adds nothing twice.
+    app(WikiImporter::class)->run(WikiSource::fromConfig());
+    expect(Comment::query()->count())->toBe(1)
+        ->and(WikiPage::query()->where('source_thread_id', $this->npcThread->id)->count())->toBe(1)
+        ->and(substr_count(WikiPage::query()->find($zora->bio_page_id)->content, 'From the original application'))->toBe(1);
 });
 
 test('pages edited on the site are never overwritten by a re-run', function () {

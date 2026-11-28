@@ -33,6 +33,7 @@ use Illuminate\Support\Str;
  * @property bool $is_scene_closed
  * @property int $visible
  * @property int|null $moved_to_id
+ * @property string|null $redirect_to
  * @property Carbon|null $created_at
  */
 class Thread extends Model

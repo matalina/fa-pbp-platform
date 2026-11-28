@@ -32,6 +32,7 @@ use Illuminate\Support\Str;
  * @property ForumAccessLevel $view_access
  * @property ForumAccessLevel $post_access
  * @property bool $allows_past_lives
+ * @property bool $is_archived
  * @property int $threads
  * @property int $posts
  * @property int|null $last_post_id
@@ -69,6 +70,7 @@ class Forum extends Model
             'is_active' => 'boolean',
             'is_open' => 'boolean',
             'allows_past_lives' => 'boolean',
+            'is_archived' => 'boolean',
             'last_post_at' => 'datetime',
         ];
     }

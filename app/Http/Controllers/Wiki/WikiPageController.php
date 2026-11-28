@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Wiki;
 
+use App\Comments\Comments;
 use App\Http\Controllers\Controller;
 use App\Models\Character;
+use App\Models\Comment;
 use App\Models\WikiCategory;
 use App\Models\WikiPage;
 use App\Models\WikiRevision;
@@ -93,6 +95,7 @@ class WikiPageController extends Controller
         return Inertia::render('wiki/Show', [
             'page' => $this->presenter->page($page),
             'related' => $this->presenter->related($page),
+            'comments' => fn () => app(Comments::class)->forPage(Comment::WIKI_PAGE, $page->id, $request->user()),
             'canEdit' => $editor,
         ]);
     }

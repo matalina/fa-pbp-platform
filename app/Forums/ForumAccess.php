@@ -106,6 +106,17 @@ class ForumAccess
         return $this->moderates($user) || $this->moderatedIds($user) !== [];
     }
 
+    private function archivedAbove(Forum $forum): bool
+    {
+        foreach ($forum->ancestorIds() as $id) {
+            if ($this->find($id)?->is_archived) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @return array<int, int>
      */
@@ -116,7 +127,8 @@ class ForumAccess
 
     public function canView(?User $user, Forum $forum): bool
     {
-        if (! $forum->is_active) {
+        // Inactive and archived forums (the old Biographies forum) are for moderators only.
+        if (! $forum->is_active || $forum->is_archived || $this->archivedAbove($forum)) {
             return $this->moderates($user);
         }
 

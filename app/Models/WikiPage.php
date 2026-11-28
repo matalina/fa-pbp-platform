@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $updated_by
  * @property int $revisions_count
  * @property int|null $wp_post_id
+ * @property int|null $source_thread_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
