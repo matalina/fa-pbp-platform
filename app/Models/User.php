@@ -61,6 +61,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $last_active_at
  * @property Carbon|null $last_visit_at
  * @property bool $subscribe_on_post
+ * @property Carbon|null $welcomed_at
+ * @property int|null $merged_into_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -98,6 +100,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'last_active_at' => 'datetime',
             'last_visit_at' => 'datetime',
             'subscribe_on_post' => 'boolean',
+            'welcomed_at' => 'datetime',
         ];
     }
 
@@ -170,6 +173,23 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isDeletedMember(): bool
     {
         return $this->deleted_member_at !== null;
+    }
+
+    /**
+     * An imported member who hasn't been through the Welcome back page.
+     */
+    public function needsWelcome(): bool
+    {
+        return $this->mybb_uid !== null && $this->welcomed_at === null && ! $this->isDeletedMember();
+    }
+
+    /**
+     * What the Welcome back page can't let them skip: a birthdate and the
+     * Rules and Terms agreement.
+     */
+    public function hasRequiredWelcome(): bool
+    {
+        return $this->birthdate !== null && $this->rules_version !== null && $this->terms_version !== null;
     }
 
     public function inGroup(string $slug): bool

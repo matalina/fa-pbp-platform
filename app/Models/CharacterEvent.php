@@ -34,6 +34,8 @@ class CharacterEvent extends Model
 
     public const IMPORTED = 'imported';
 
+    public const CLAIMED = 'claimed';
+
     public const UPDATED_AT = null;
 
     protected $guarded = ['id'];

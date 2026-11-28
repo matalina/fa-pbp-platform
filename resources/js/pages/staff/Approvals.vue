@@ -30,10 +30,45 @@ type PendingCharacter = {
     }[];
 };
 
+type ClaimItem = {
+    id: number;
+    member: { name: string; url: string | null };
+    characterName: string;
+    note: string | null;
+    at: string | null;
+    found: {
+        id: number;
+        name: string;
+        url: string;
+        owner: string | null;
+        wholeLogin: boolean;
+    } | null;
+};
+
 defineProps<{
     accounts: PendingAccount[] | null;
     characters: PendingCharacter[] | null;
+    claims: ClaimItem[] | null;
 }>();
+
+const claimIds = reactive<Record<number, string>>({});
+const claimNotes = reactive<Record<number, string>>({});
+
+function moveClaim(item: ClaimItem): void {
+    router.post(
+        `/staff/approvals/claims/${item.id}/move`,
+        { character_id: Number(claimIds[item.id] ?? item.found?.id ?? 0) },
+        { preserveScroll: true },
+    );
+}
+
+function declineClaim(item: ClaimItem): void {
+    router.post(
+        `/staff/approvals/claims/${item.id}/decline`,
+        { note: claimNotes[item.id] ?? '' },
+        { preserveScroll: true },
+    );
+}
 
 const notes = reactive<Record<number, string>>({});
 const characterNotes = reactive<Record<number, string>>({});
@@ -234,6 +269,107 @@ const sectionHeading =
                             :disabled="busy === item.profile.id"
                             @click="decide(item, 'reject')"
                             >Send back with notes</Button
+                        >
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <section
+            v-if="claims !== null && claims.length"
+            aria-labelledby="queue-claims"
+            class="flex flex-col gap-4"
+        >
+            <h2 id="queue-claims" :class="sectionHeading">
+                Characters to move ({{ claims.length }})
+            </h2>
+            <p class="m-0 text-sm text-subtle">
+                Returning members who lost an old account’s password. Check it’s
+                theirs, then move the character. When nobody uses its old login
+                and it holds only this character, the whole login (posts and
+                subscriptions) moves and closes.
+            </p>
+            <ul class="m-0 flex list-none flex-col gap-4 p-0">
+                <li
+                    v-for="item in claims"
+                    :key="item.id"
+                    class="flex flex-col gap-3 rounded border border-line bg-surface p-5"
+                >
+                    <p class="m-0">
+                        <Link v-if="item.member.url" :href="item.member.url">{{
+                            item.member.name
+                        }}</Link>
+                        <template v-else>{{ item.member.name }}</template>
+                        asks for <strong>{{ item.characterName }}</strong>
+                        <span class="text-[13px] text-subtle">
+                            · {{ joined(item.at) }}</span
+                        >
+                    </p>
+                    <p
+                        v-if="item.note"
+                        class="m-0 rounded bg-chip px-3 py-2 text-[15px] whitespace-pre-line"
+                    >
+                        {{ item.note }}
+                    </p>
+                    <p v-if="item.found" class="m-0 text-sm">
+                        Found
+                        <Link :href="item.found.url">{{
+                            item.found.name
+                        }}</Link>
+                        (id {{ item.found.id
+                        }}<template v-if="item.found.owner"
+                            >, on {{ item.found.owner }}</template
+                        >).
+                        {{
+                            item.found.wholeLogin
+                                ? 'Its old login is unused and moves with it.'
+                                : 'Only the character and its posts move.'
+                        }}
+                    </p>
+                    <p v-else class="m-0 text-sm text-subtle">
+                        No character by that name: enter its id below.
+                    </p>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                :for="`claim-id-${item.id}`"
+                                class="text-sm font-semibold text-subtle"
+                                >Character id</label
+                            >
+                            <input
+                                :id="`claim-id-${item.id}`"
+                                v-model="claimIds[item.id]"
+                                inputmode="numeric"
+                                :placeholder="
+                                    item.found ? String(item.found.id) : ''
+                                "
+                                class="min-h-11 w-32 rounded border border-line bg-ground px-3 text-ink"
+                            />
+                        </div>
+                        <Button class="min-h-11" @click="moveClaim(item)"
+                            >Move to {{ item.member.name }}</Button
+                        >
+                    </div>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                            <label
+                                :for="`claim-note-${item.id}`"
+                                class="text-sm font-semibold text-subtle"
+                                >Note to the member if declining
+                                (optional)</label
+                            >
+                            <input
+                                :id="`claim-note-${item.id}`"
+                                v-model="claimNotes[item.id]"
+                                maxlength="2000"
+                                class="min-h-11 rounded border border-line bg-ground px-3 text-ink"
+                            />
+                        </div>
+                        <Button
+                            variant="outline"
+                            class="min-h-11"
+                            @click="declineClaim(item)"
+                            >Decline</Button
                         >
                     </div>
                 </li>

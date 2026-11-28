@@ -6,6 +6,7 @@ use App\Enums\ApprovalStatus;
 use App\Enums\CharacterStatus;
 use App\Enums\Permission;
 use App\Models\Character;
+use App\Models\ClaimRequest;
 use App\Models\User;
 use App\Support\Appearance;
 use App\Support\SiteSettings;
@@ -65,7 +66,9 @@ class HandleInertiaRequests extends Middleware
         $characters = $user->can(Permission::ApproveCharacters->value);
 
         return [
-            'pendingApprovals' => $accounts + ($characters ? Character::where('status', CharacterStatus::Pending)->count() : 0),
+            'pendingApprovals' => $accounts + ($characters
+                ? Character::where('status', CharacterStatus::Pending)->count() + ClaimRequest::where('status', ClaimRequest::PENDING)->count()
+                : 0),
             'characters' => $characters,
         ];
     }

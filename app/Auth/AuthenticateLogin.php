@@ -45,7 +45,8 @@ class AuthenticateLogin
 
         $user = self::findLogin($identifier);
 
-        if ($user?->isDeletedMember()) {
+        // Deleted members, and old logins whose character was claimed, can't sign in.
+        if ($user?->isDeletedMember() || $user?->merged_into_id !== null) {
             return null;
         }
 

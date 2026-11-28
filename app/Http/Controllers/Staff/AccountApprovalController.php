@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Characters\CharacterClaim;
 use App\Characters\CharacterPresenter;
 use App\Enums\ApprovalStatus;
 use App\Enums\Permission;
@@ -19,13 +20,14 @@ use Inertia\Response;
  */
 class AccountApprovalController extends Controller
 {
-    public function index(Request $request, CharacterPresenter $presenter): Response
+    public function index(Request $request, CharacterPresenter $presenter, CharacterClaim $claims): Response
     {
         $user = $request->user();
 
         return Inertia::render('staff/Approvals', [
             'accounts' => $user->can(Permission::ApproveAccounts->value) ? $this->accounts() : null,
             'characters' => $user->can(Permission::ApproveCharacters->value) ? CharacterApprovalController::pending($presenter, $user) : null,
+            'claims' => $user->can(Permission::ApproveCharacters->value) ? ClaimRequestController::pending($claims) : null,
         ]);
     }
 

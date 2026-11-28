@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\Staff\AccountApprovalController;
 use App\Http\Controllers\Staff\CharacterApprovalController;
+use App\Http\Controllers\Staff\ClaimRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -45,6 +46,8 @@ Route::middleware(['auth', 'verified', 'can:review-queue', 'staff.2fa'])
             Route::post('approvals/characters/{character}/approve', [CharacterApprovalController::class, 'approve'])->name('approvals.characters.approve');
             Route::post('approvals/characters/{character}/reject', [CharacterApprovalController::class, 'reject'])->name('approvals.characters.reject');
             Route::put('members/{user}/bypass', [CharacterApprovalController::class, 'bypass'])->name('members.bypass');
+            Route::post('approvals/claims/{claim}/move', [ClaimRequestController::class, 'move'])->name('approvals.claims.move');
+            Route::post('approvals/claims/{claim}/decline', [ClaimRequestController::class, 'decline'])->name('approvals.claims.decline');
         });
     });
 
@@ -58,6 +61,7 @@ Route::middleware(['auth', 'verified', 'can:admin', 'staff.2fa'])
 
 require __DIR__.'/characters.php';
 require __DIR__.'/members.php';
+require __DIR__.'/welcome.php';
 require __DIR__.'/forums.php';
 require __DIR__.'/uploads.php';
 require __DIR__.'/settings.php';

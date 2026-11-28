@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -30,6 +31,14 @@ const sidebarNavItems: NavItem[] = [
 ];
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
+
+// Members who came over from the old forum can go back to their Welcome back steps.
+const page = usePage();
+const navItems = computed<NavItem[]>(() =>
+    page.props.auth?.user?.mybb_uid
+        ? [...sidebarNavItems, { title: 'Welcome back', href: '/welcome' }]
+        : sidebarNavItems,
+);
 </script>
 
 <template>
@@ -46,7 +55,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                     aria-label="Settings"
                 >
                     <Button
-                        v-for="item in sidebarNavItems"
+                        v-for="item in navItems"
                         :key="toUrl(item.href)"
                         variant="ghost"
                         :class="[

@@ -18,6 +18,7 @@ const verbs: Record<string, string> = {
     reactivated: 'Back in play',
     edited: 'Profile changed',
     imported: 'Filled in by the import',
+    claimed: 'Moved to another login',
 };
 </script>
 

@@ -40,6 +40,11 @@ class MemberController extends Controller
         // Deleted members have no page; accounts still waiting for staff are
         // seen only by themselves and staff.
         abort_if($user->isDeletedMember(), 404);
+
+        // An old login whose character its player claimed: its page is theirs now.
+        if ($user->merged_into_id !== null && ($target = User::find($user->merged_into_id)) !== null) {
+            return redirect($target->profileUrl(), 301);
+        }
         abort_unless($user->isApproved() || $isSelf || $viewer?->isStaff(), 404);
 
         $canonical = $user->profileUrl();
