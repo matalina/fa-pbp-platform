@@ -3,6 +3,8 @@ import { Link, router } from '@inertiajs/vue3';
 import PageHead from '@/components/PageHead.vue';
 import LinkItem from '@/components/staff/LinkItem.vue';
 import type { LinkMatch } from '@/components/staff/LinkItem.vue';
+import type { ReviewCounts } from '@/components/staff/ReviewTabs.vue';
+import ReviewTabs from '@/components/staff/ReviewTabs.vue';
 
 /**
  * Who goes with whom: each character with its bio thread, old wiki page
@@ -29,6 +31,7 @@ defineProps<{
     };
     characters: { id: number; name: string }[];
     canDecide: boolean;
+    review: ReviewCounts;
 }>();
 
 function rerun(): void {
@@ -49,13 +52,12 @@ const summary = (c: Record<string, number>) =>
 </script>
 
 <template>
-    <PageHead title="Who goes with whom" noindex />
+    <PageHead title="Switch-day review: characters" noindex />
 
     <div class="flex flex-col gap-6">
+        <ReviewTabs current="characters" :review="review" />
         <div class="flex flex-col gap-2">
-            <h1 class="fa-heading m-0 text-[36px] leading-none">
-                Who goes with whom
-            </h1>
+            <h2 class="m-0 text-xl font-semibold">Who goes with whom</h2>
             <p class="m-0 max-w-[760px] text-subtle">
                 Each character with its bio thread, its old wiki page and its
                 past lives. Confirm or change the suggested links. A confirmed
@@ -84,9 +86,6 @@ const summary = (c: Record<string, number>) =>
                 >
                     Run the wiki import again
                 </button>
-                <Link href="/staff/import-review" class="text-sm"
-                    >Other import checks</Link
-                >
             </div>
         </div>
 

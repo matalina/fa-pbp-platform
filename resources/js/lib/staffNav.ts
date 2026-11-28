@@ -38,12 +38,8 @@ export function staffNav(
                     href: '/staff/profile-lists',
                 },
                 staff?.review && {
-                    title: 'Import review',
+                    title: 'Switch-day review',
                     href: '/staff/import-review',
-                },
-                staff?.review && {
-                    title: 'Who goes with whom',
-                    href: '/staff/import-review/characters',
                 },
             ].filter(Boolean) as StaffNavItem[],
         },

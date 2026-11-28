@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Import\Profiles\ProfileImporter;
 use App\Import\Profiles\ProfileSource;
+use App\Import\ReviewSummary;
 use App\Models\Character;
 use App\Models\ImportMatch;
 use App\Models\User;
@@ -74,6 +75,7 @@ class ImportReviewController extends Controller
                 'keepName' => $c->keep_name,
             ])->values()->all(),
             'canRerun' => $user->can(Permission::ApproveCharacters->value),
+            'review' => app(ReviewSummary::class)->counts(),
         ]);
     }
 

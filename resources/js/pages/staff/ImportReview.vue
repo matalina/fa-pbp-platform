@@ -4,6 +4,8 @@ import { computed, ref } from 'vue';
 import PageHead from '@/components/PageHead.vue';
 import type { Match } from '@/components/staff/MatchRow.vue';
 import MatchRow from '@/components/staff/MatchRow.vue';
+import type { ReviewCounts } from '@/components/staff/ReviewTabs.vue';
+import ReviewTabs from '@/components/staff/ReviewTabs.vue';
 
 type Fold = {
     id: number;
@@ -26,6 +28,7 @@ const props = defineProps<{
     withoutBio: { id: number; name: string; url: string }[];
     characters: { id: number; name: string; former: string | null }[];
     canRerun: boolean;
+    review: ReviewCounts;
 }>();
 
 const show = ref<'review' | 'decided' | 'all'>('review');
@@ -90,7 +93,7 @@ const filterButton = (active: boolean) => [
 </script>
 
 <template>
-    <PageHead title="Import review" />
+    <PageHead title="Switch-day review" />
 
     <datalist id="all-characters">
         <option v-for="c in characters" :key="c.id" :value="c.name">
@@ -99,20 +102,12 @@ const filterButton = (active: boolean) => [
     </datalist>
 
     <div class="flex flex-col gap-8">
+        <ReviewTabs current="profiles" :review="review" />
         <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <p class="fa-kicker">Staff</p>
-                <h1
-                    class="fa-heading m-0 text-[36px] leading-none sm:text-[44px]"
-                >
-                    Import review
-                </h1>
-                <p class="mt-2 max-w-[70ch] text-subtle">
-                    Who goes with whom, for staff to check before switch day.
-                    Confirm or fix a row in a click; re-running the import keeps
-                    your choices.
-                </p>
-            </div>
+            <p class="m-0 max-w-[70ch] text-subtle">
+                Logins folded together by a shared email, the Statistics rows
+                and the bio threads, each with its character.
+            </p>
             <button
                 v-if="canRerun"
                 type="button"

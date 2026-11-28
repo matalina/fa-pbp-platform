@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Site\ContactStaffController;
+use App\Http\Controllers\Site\LegacyRedirectController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Site\SitePageController;
 use App\Http\Controllers\Site\SitePageEditController;
+use App\Http\Controllers\Site\StoryController;
 use App\Http\Middleware\NoIndex;
 use App\Site\SitePages;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +36,14 @@ Route::middleware(NoIndex::class)->group(function () {
     Route::get('pages/{slug}/history', [SitePageController::class, 'history'])->name('pages.history');
     Route::get('pages/{slug}/history/{revision}', [SitePageController::class, 'revision'])->whereNumber('revision')->name('pages.revision');
 });
+
+// The Story: every IC thread in order (replaces story.thefirstage.org).
+Route::get('story', StoryController::class)->name('story');
+
+// Old addresses: the story app (also under its old /pages prefix) and Mythos posts.
+Route::get('the-story/{first?}/{second?}', [LegacyRedirectController::class, 'story']);
+Route::get('pages/the-story/{first?}/{second?}', [LegacyRedirectController::class, 'story']);
+Route::get('mythos/{slug}', [LegacyRedirectController::class, 'mythos'])->where('slug', '[A-Za-z0-9%_-]+');
 
 // Every other site page lives at the top level (/options, /about): an
 // address no route answers is looked up as a site page.
