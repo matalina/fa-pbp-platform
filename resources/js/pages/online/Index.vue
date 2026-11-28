@@ -72,11 +72,22 @@ const { relative, formatDate } = useDates();
                     class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-3 last:border-b-0"
                 >
                     <span>
-                        <Link :href="row.url ?? '#'" class="font-semibold">{{
-                            row.name
-                        }}</Link>
-                        <span v-if="row.hidden" class="text-sm text-subtle">
-                            (hidden)</span
+                        <Link
+                            :href="row.url ?? '#'"
+                            :class="[
+                                'font-semibold',
+                                row.hidden ? 'italic' : '',
+                            ]"
+                            :title="
+                                row.hidden ? 'Hidden from members' : undefined
+                            "
+                            ><template v-if="row.hidden"
+                                ><span aria-hidden="true">[</span>{{ row.name
+                                }}<span aria-hidden="true">]</span
+                                ><span class="sr-only">
+                                    (hidden)</span
+                                ></template
+                            ><template v-else>{{ row.name }}</template></Link
                         >
                         <span class="block text-sm text-subtle">
                             <Link v-if="row.whereUrl" :href="row.whereUrl">{{

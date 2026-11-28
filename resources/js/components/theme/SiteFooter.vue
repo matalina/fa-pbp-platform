@@ -57,9 +57,18 @@ const links = [
                 <template v-for="(member, index) in names" :key="member.url"
                     ><Link
                         :href="member.url"
-                        class="font-semibold text-ink underline-offset-4 hover:text-link hover:underline"
-                        >{{ member.name }}</Link
-                    ><span v-if="member.hidden"> (hidden)</span
+                        :class="[
+                            'font-semibold text-ink underline-offset-4 hover:text-link hover:underline',
+                            member.hidden ? 'italic' : '',
+                        ]"
+                        :title="
+                            member.hidden ? 'Hidden from members' : undefined
+                        "
+                        ><template v-if="member.hidden"
+                            ><span aria-hidden="true">[</span>{{ member.name
+                            }}<span aria-hidden="true">]</span
+                            ><span class="sr-only"> (hidden)</span></template
+                        ><template v-else>{{ member.name }}</template></Link
                     ><template v-if="index < names.length - 1"
                         >,
                     </template></template
