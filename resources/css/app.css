@@ -415,3 +415,9 @@
         color: var(--fa-amber-text);
     }
 }
+
+/* Toasts: a solid surface with the brand edge, readable over any page. */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+    border-left: 4px solid var(--fa-brand);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}

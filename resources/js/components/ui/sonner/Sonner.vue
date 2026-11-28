@@ -13,10 +13,12 @@ const props = defineProps<ToasterProps>()
   <Sonner
     :class="cn('toaster group', props.class)"
     :style="{
-      '--normal-bg': 'var(--popover)',
-      '--normal-text': 'var(--popover-foreground)',
-      '--normal-border': 'var(--border)',
-      '--border-radius': 'var(--radius)',
+      // The theme's own tokens (the starter kit's --popover etc. don't exist here),
+      // so toasts sit on a solid surface in both modes.
+      '--normal-bg': 'var(--fa-surface)',
+      '--normal-text': 'var(--fa-text)',
+      '--normal-border': 'var(--fa-line)',
+      '--border-radius': '4px',
     }"
     v-bind="props"
   >
