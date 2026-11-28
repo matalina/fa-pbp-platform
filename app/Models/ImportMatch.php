@@ -23,6 +23,12 @@ class ImportMatch extends Model
 
     public const BIO_THREAD = 'bio_thread';
 
+    /** A character's old wiki page ("Characters - 1st Age"). */
+    public const WIKI_PAGE = 'wiki_page';
+
+    /** A past-life wiki page and the current character it was a life of. */
+    public const PAST_LIFE = 'past_life';
+
     /** Matched by the import on its own. */
     public const AUTO = 'auto';
 

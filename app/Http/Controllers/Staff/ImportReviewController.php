@@ -9,6 +9,7 @@ use App\Import\Profiles\ProfileSource;
 use App\Models\Character;
 use App\Models\ImportMatch;
 use App\Models\User;
+use App\Models\WikiPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -99,6 +100,13 @@ class ImportReviewController extends Controller
             // The next run matches it afresh.
             default => ['status' => ImportMatch::SUGGESTED, 'decided_by' => null],
         })->save();
+
+        // A past life's link applies straight away; a character's wiki page
+        // merges into the profile on the next run of the wiki import.
+        if ($match->kind === ImportMatch::PAST_LIFE) {
+            WikiPage::query()->where('wp_post_id', (int) $match->source_key)->where('kind', WikiPage::WIKI)
+                ->update(['past_life_of_id' => $match->status === ImportMatch::CONFIRMED ? $match->character_id : null, 'is_past_life' => true]);
+        }
 
         return back();
     }

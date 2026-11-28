@@ -36,6 +36,9 @@ class Upload extends Model
 
     public const SOURCE_REMOTE_IMAGE = 'remote-image';
 
+    /** The WordPress media library (the old wiki and site). */
+    public const SOURCE_WORDPRESS = 'wordpress';
+
     protected $guarded = ['id'];
 
     protected function casts(): array

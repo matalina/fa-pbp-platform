@@ -72,6 +72,22 @@ return [
         'keep_names' => [13],
     ],
 
+    // fa:import-wiki: the Yada Wiki pages and categories (WordPress).
+    'wiki' => [
+        // Category slugs whose pages (and sub-categories' pages) are
+        // characters: they merge into their characters' bio pages.
+        'character_categories' => ['characters'],
+
+        // Category slugs of past lives (2nd to 7th Age).
+        'past_life_categories' => ['past-life-2nd', 'past-life-3rd', 'past-life-4th', 'past-life-5th', 'past-life-6th', 'past-life-7th'],
+
+        // WordPress post category whose posts each have a wiki page already.
+        'mythos_category' => 'Mythos',
+
+        // Characters with no wiki page start their bio from their bio thread.
+        'seed_bios_from_threads' => true,
+    ],
+
     'files' => [
         // MyBB's uploads folder: a path on this server (on the live server at
         // switch-over), or else its web address.
@@ -86,7 +102,7 @@ return [
         // Hosts the site has lived on: links to them are rewritten to new pages.
         'own_hosts' => [
             'thefirstage.org', 'www.thefirstage.org', 'forums.thefirstage.org',
-            'new.thefirstage.org', 'thefirstage.just-us.net', 'www.thefirstage.just-us.net',
+            'new.thefirstage.org', 'wiki.thefirstage.org', 'thefirstage.just-us.net', 'www.thefirstage.just-us.net',
         ],
         // More of them, such as old server addresses, comma-separated in .env.
         'extra_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('FA_IMPORT_OLD_HOSTS', ''))))),

@@ -2,6 +2,7 @@
 
 namespace App\Import\MyBB;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -86,8 +87,15 @@ class LinkRewriter
         $new = $this->mapPath($host, $path, $query, $fragment);
 
         if ($new === false) {
-            // WordPress media files stay where they are until the wiki phase
-            // brings the media library across.
+            // WordPress media: the wiki import brings them home; until it has, they stay.
+            $local = self::wordpressMedia('https://thefirstage.org'.$path);
+
+            if ($local !== null) {
+                $this->count('wordpress_media_localised');
+
+                return $local;
+            }
+
             $this->count('wordpress_media_left');
 
             return null;
@@ -147,6 +155,23 @@ class LinkRewriter
             $path === '/' || $path === '' => '/',
             default => null,
         };
+    }
+
+    /** @var array<string, string|null> */
+    private static array $media = [];
+
+    /**
+     * The local copy of a WordPress media file, if the wiki import fetched it.
+     */
+    public static function wordpressMedia(string $url): ?string
+    {
+        if (! array_key_exists($url, self::$media)) {
+            $uploadId = DB::table('import_fetches')->where('url_hash', sha1($url))->where('status', 'ok')->value('upload_id');
+            $path = $uploadId ? DB::table('uploads')->where('id', $uploadId)->value('path') : null;
+            self::$media[$url] = $path ? '/storage/'.ltrim((string) $path, '/') : null;
+        }
+
+        return self::$media[$url];
     }
 
     private function pidFragment(string $fragment): string

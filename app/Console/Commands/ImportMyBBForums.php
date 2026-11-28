@@ -84,7 +84,7 @@ class ImportMyBBForums extends Command
             ],
             'Links in posts' => [
                 'links_rewritten' => 'Rewritten to new pages', 'images_localised' => 'Images pointed at local copies',
-                'links_unmapped' => 'Not mapped (listed in the report)', 'wordpress_media_left' => 'WordPress media links left for the wiki phase',
+                'links_unmapped' => 'Not mapped (listed in the report)', 'wordpress_media_localised' => 'WordPress media pointed at local copies', 'wordpress_media_left' => 'WordPress media with no local copy (run fa:import-wiki first)',
                 'signatures_rewritten' => 'Signatures updated',
             ],
             'Files' => [

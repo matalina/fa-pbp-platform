@@ -41,6 +41,10 @@ export function staffNav(
                     title: 'Import review',
                     href: '/staff/import-review',
                 },
+                staff?.review && {
+                    title: 'Who goes with whom',
+                    href: '/staff/import-review/characters',
+                },
             ].filter(Boolean) as StaffNavItem[],
         },
         {
