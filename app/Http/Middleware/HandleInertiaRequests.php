@@ -14,6 +14,7 @@ use App\Models\Character;
 use App\Models\ClaimRequest;
 use App\Models\Report;
 use App\Models\User;
+use App\Moderation\Suspensions;
 use App\Notifications\Notifier;
 use App\Online\OnlineList;
 use App\Support\Appearance;
@@ -102,6 +103,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // A suspended member's banner: what they can't do, and until when.
+            'suspension' => fn () => app(Suspensions::class)->summary($request->user()),
             'appearance' => $this->appearance->forPage($request),
             'timezone' => $this->timezones->for($request->user()),
             'site' => [

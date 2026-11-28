@@ -54,6 +54,7 @@ Route::middleware(['auth', 'verified', 'can:admin', 'staff.2fa'])
 
 require __DIR__.'/characters.php';
 require __DIR__.'/members.php';
+require __DIR__.'/admin.php';
 require __DIR__.'/welcome.php';
 require __DIR__.'/moderation.php';
 require __DIR__.'/forums.php';
