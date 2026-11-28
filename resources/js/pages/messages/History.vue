@@ -38,8 +38,8 @@ const body =
                 {{ conversation.subject }}
             </h1>
             <p class="m-0 text-subtle">
-                A private message from {{ message.by }}; only the people in
-                the conversation can see this.
+                A private message from {{ message.by }}; only the people in the
+                conversation can see this.
                 <Link :href="message.url">Back to the message</Link>
             </p>
         </div>

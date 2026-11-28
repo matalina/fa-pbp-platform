@@ -23,7 +23,8 @@ function withText(row: ConversationRow): string {
     }
 
     return (
-        row.with.join(', ') + (row.withMore > 0 ? ` and ${row.withMore} more` : '')
+        row.with.join(', ') +
+        (row.withMore > 0 ? ` and ${row.withMore} more` : '')
     );
 }
 
@@ -128,11 +129,15 @@ const tab =
                     <span
                         :class="[
                             'size-2.5 flex-none rounded-full',
-                            row.unread && !row.muted ? 'bg-brand' : 'bg-transparent',
+                            row.unread && !row.muted
+                                ? 'bg-brand'
+                                : 'bg-transparent',
                         ]"
                         aria-hidden="true"
                     />
-                    <span class="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5">
+                    <span
+                        class="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5"
+                    >
                         <span
                             :class="[
                                 'break-words',
@@ -157,7 +162,9 @@ const tab =
                         <span
                             >{{ row.messages }}
                             {{ row.messages === 1 ? 'message' : 'messages'
-                            }}<template v-if="row.muted"> · muted</template></span
+                            }}<template v-if="row.muted">
+                                · muted</template
+                            ></span
                         >
                     </span>
                 </Link>

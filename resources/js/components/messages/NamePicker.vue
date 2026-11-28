@@ -129,7 +129,9 @@ function keydown(event: KeyboardEvent): void {
                 aria-autocomplete="list"
                 :aria-expanded="open"
                 :aria-controls="`${id}-list`"
-                :aria-activedescendant="open ? `${id}-opt-${active}` : undefined"
+                :aria-activedescendant="
+                    open ? `${id}-opt-${active}` : undefined
+                "
                 :aria-describedby="hint ? `${id}-hint` : undefined"
                 :aria-invalid="error ? 'true' : undefined"
                 :placeholder="placeholder"

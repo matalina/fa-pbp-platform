@@ -83,7 +83,10 @@ function submit(): void {
                     required
                     class="min-h-11 rounded border border-line bg-ground px-3 text-ink"
                 />
-                <p v-if="form.errors.subject" class="m-0 text-sm text-destructive">
+                <p
+                    v-if="form.errors.subject"
+                    class="m-0 text-sm text-destructive"
+                >
                     {{ form.errors.subject }}
                 </p>
             </div>

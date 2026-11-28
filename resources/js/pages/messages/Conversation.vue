@@ -187,11 +187,7 @@ const secondary =
                     In this conversation ({{ people.length }})
                 </h2>
                 <button
-                    v-if="
-                        reply &&
-                        people.length < maxPeople &&
-                        !adding
-                    "
+                    v-if="reply && people.length < maxPeople && !adding"
                     type="button"
                     class="min-h-11 px-2 text-sm font-semibold text-link"
                     @click="adding = true"
@@ -201,7 +197,9 @@ const secondary =
             </div>
             <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
                 <li v-for="person in people" :key="person.id">
-                    <a v-if="person.url" :href="person.url">{{ person.name }}</a>
+                    <a v-if="person.url" :href="person.url">{{
+                        person.name
+                    }}</a>
                     <span v-else>{{ person.name }}</span>
                     <span v-if="person.isMe" class="text-subtle"> (you)</span>
                 </li>
@@ -239,7 +237,10 @@ const secondary =
             </form>
         </section>
 
-        <PageLinks :pagination="pagination" label="Pages of this conversation" />
+        <PageLinks
+            :pagination="pagination"
+            label="Pages of this conversation"
+        />
 
         <template v-for="item in messages" :key="item.id">
             <p
@@ -257,7 +258,10 @@ const secondary =
             />
         </template>
 
-        <PageLinks :pagination="pagination" label="Pages of this conversation" />
+        <PageLinks
+            :pagination="pagination"
+            label="Pages of this conversation"
+        />
 
         <LiveMessages
             v-if="conversation.isMember"
