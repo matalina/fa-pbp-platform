@@ -181,13 +181,31 @@ switch day is faster.
     php artisan fa:upgrade --from=accounts --skip-downloads --force
     ```
 
-6. **Open the site:**
+6. **Load the thread summaries.** They're made on Ouroboros by the nightly
+   summarizer (`chronicle/`) and aren't in git. Do this after step 5, so
+   they link to the characters as reviewed. On Ouroboros:
+
+    ```sh
+    scp -r ~/projects/fa-pbp-platform/chronicle/output/summaries alicia@104.131.23.209:~/chronicle-summaries
+    ```
+
+    Then on the server:
+
+    ```sh
+    php artisan fa:import-summaries ~/chronicle-summaries
+    ```
+
+    It ends with how many it loaded and the names it couldn't match to a
+    character (mostly NPCs and PPCs). Safe to run again, for instance after
+    more nights of summaries.
+
+7. **Open the site:**
 
     ```sh
     php artisan up
     ```
 
-7. **Afterwards**: add the Discord webhooks in **Staff → Discord**, switch
+8. **Afterwards**: add the Discord webhooks in **Staff → Discord**, switch
    on Unsplash in **Admin → Site settings** if you have a key, and post the
    news.
 
