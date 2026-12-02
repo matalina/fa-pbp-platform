@@ -45,6 +45,8 @@ export type CharacterProfile = CharacterSummary & {
     canSeeSecrets: boolean;
 };
 
+export type SummaryEvent = { text: string; url: string | null };
+
 export type StoryThread = {
     id: number;
     subject: string;
@@ -53,6 +55,17 @@ export type StoryThread = {
     firstAt: string | null;
     lastAt: string | null;
     posts: number;
+    summary: SummaryEvent[] | null;
+};
+
+export type MentionThread = {
+    id: number;
+    subject: string;
+    url: string;
+    forum: { name: string; url: string } | null;
+    firstAt: string | null;
+    role: 'present' | 'mentioned';
+    summary: SummaryEvent[] | null;
 };
 
 export type HistoryEvent = {

@@ -5,10 +5,12 @@ import CharacterHistory from '@/components/characters/CharacterHistory.vue';
 import Comments from '@/components/Comments.vue';
 import type { CommentList } from '@/components/Comments.vue';
 import PageHead from '@/components/PageHead.vue';
+import ThreadSummary from '@/components/story/ThreadSummary.vue';
 import { useDates } from '@/composables/useDates';
 import type {
     CharacterProfile,
     HistoryEvent,
+    MentionThread,
     StoryThread,
 } from '@/types/characters';
 import { STATUS_LABELS } from '@/types/characters';
@@ -27,6 +29,7 @@ const props = defineProps<{
     comments: CommentList;
     tab: 'profile' | 'story';
     story: (StoryThread & { curation: 'added' | 'hidden' | null })[];
+    mentions: MentionThread[];
     can: {
         edit: boolean;
         submit: boolean;
@@ -591,6 +594,12 @@ const tabClass = (active: boolean) => [
                                 : 'Hidden from the Story'
                         }}</span
                     >
+                    <ThreadSummary
+                        v-if="thread.summary?.length"
+                        class="order-last sm:pl-13"
+                        :events="thread.summary"
+                        :subject="thread.subject"
+                    />
                     <span v-if="can.curate" class="flex gap-1">
                         <button
                             v-if="thread.curation === null"
@@ -620,6 +629,49 @@ const tabClass = (active: boolean) => [
                 >Each thread links to {{ character.firstName }}’s first post in
                 it.</span
             >
+            <template v-if="mentions?.length">
+                <h3 class="fa-heading m-0 mt-3 text-[22px]">
+                    Also in the story
+                </h3>
+                <p class="m-0 text-[13px] text-subtle">
+                    Threads the summaries say {{ character.firstName }} was in
+                    or was talked about in, without posting as themselves.
+                </p>
+                <ol
+                    class="m-0 list-none rounded border border-line bg-surface p-0"
+                >
+                    <li
+                        v-for="thread in mentions"
+                        :key="thread.id"
+                        class="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line px-4 py-3.5 first:border-t-0 sm:px-5"
+                    >
+                        <Link
+                            :href="thread.url"
+                            class="flex-[999_1_260px] font-semibold no-underline"
+                            >{{ thread.subject }}</Link
+                        >
+                        <span class="flex-[1_1_180px] text-[13px] text-subtle">
+                            <template v-if="thread.forum"
+                                >{{ thread.forum.name }} · </template
+                            >{{ formatDate(thread.firstAt) }}
+                        </span>
+                        <span
+                            class="rounded-xs bg-chip px-2 py-0.5 text-[11px] font-bold tracking-[0.06em] uppercase"
+                            >{{
+                                thread.role === 'present'
+                                    ? 'Appears'
+                                    : 'Mentioned'
+                            }}</span
+                        >
+                        <ThreadSummary
+                            v-if="thread.summary?.length"
+                            class="order-last"
+                            :events="thread.summary"
+                            :subject="thread.subject"
+                        />
+                    </li>
+                </ol>
+            </template>
             <form
                 v-if="can.curate"
                 class="flex flex-col gap-2 rounded border border-line bg-surface p-4"

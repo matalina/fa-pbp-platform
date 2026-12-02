@@ -8,9 +8,11 @@ use App\Models\Character;
 use App\Models\CharacterThread;
 use App\Models\Post;
 use App\Models\Thread;
+use App\Models\ThreadSummary;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The Story: every thread someone posted in, with its forum and dates,
@@ -34,7 +36,7 @@ class StoryList
         $changes = CharacterThread::query()->where('character_id', $character->id)->get()->keyBy('thread_id');
 
         if ($changes->isEmpty()) {
-            return array_map(fn (array $row) => [...$row, 'curation' => null], $rows);
+            return $this->withSummaries(array_map(fn (array $row) => [...$row, 'curation' => null], $rows));
         }
 
         $out = [];
@@ -80,7 +82,65 @@ class StoryList
 
         usort($out, fn (array $a, array $b) => strcmp((string) $a['firstAt'], (string) $b['firstAt']));
 
+        return $this->withSummaries($out);
+    }
+
+    /**
+     * Threads the summaries say a character was in or was talked about in,
+     * other than those already on its Story list. Only threads the reader
+     * may see, oldest first.
+     *
+     * @param  list<int>  $except  thread ids already on the Story list
+     * @return list<array{id: int, subject: string, url: string, forum: array{name: string, url: string}|null, firstAt: string|null, role: string, summary: list<array{text: string, url: string|null}>|null}>
+     */
+    public function mentions(?User $viewer, Character $character, array $except): array
+    {
+        $roles = DB::table('thread_summary_characters')
+            ->where('character_id', $character->id)
+            ->whereNotIn('thread_id', $except)
+            ->pluck('role', 'thread_id');
+
+        if ($roles->isEmpty()) {
+            return [];
+        }
+
+        $threads = $this->visibility->limitThreads(Thread::query(), $viewer)
+            ->whereIn('threads.id', $roles->keys())
+            ->whereIn('threads.forum_id', $this->access->visibleIds($viewer))
+            ->whereNull('moved_to_id')
+            ->orderBy('threads.created_at')
+            ->orderBy('threads.id')
+            ->get(['id', 'forum_id', 'subject', 'created_at']);
+
+        $events = ThreadSummary::eventsFor($threads->pluck('id'));
+
+        $out = [];
+
+        foreach ($threads as $thread) {
+            $forum = $this->access->find($thread->forum_id);
+            $out[] = [
+                'id' => $thread->id,
+                'subject' => $thread->subject,
+                'url' => $thread->url(),
+                'forum' => $forum ? ['name' => $forum->name, 'url' => $forum->url()] : null,
+                'firstAt' => $thread->created_at?->toIso8601String(),
+                'role' => (string) $roles->get($thread->id),
+                'summary' => $events[$thread->id] ?? null,
+            ];
+        }
+
         return $out;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withSummaries(array $rows): array
+    {
+        $events = ThreadSummary::eventsFor(array_column($rows, 'id'));
+
+        return array_map(fn (array $row) => [...$row, 'summary' => $events[$row['id']] ?? null], $rows);
     }
 
     /**

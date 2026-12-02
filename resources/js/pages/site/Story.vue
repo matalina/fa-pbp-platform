@@ -2,7 +2,9 @@
 import { Link } from '@inertiajs/vue3';
 import PageLinks from '@/components/forums/PageLinks.vue';
 import PageHead from '@/components/PageHead.vue';
+import ThreadSummary from '@/components/story/ThreadSummary.vue';
 import { useDates } from '@/composables/useDates';
+import type { SummaryEvent } from '@/types/characters';
 import type { Pagination } from '@/types/forums';
 
 defineProps<{
@@ -14,6 +16,7 @@ defineProps<{
         startedAt: string | null;
         lastAt: string | null;
         posts: number;
+        summary: SummaryEvent[] | null;
     }[];
     order: 'forward' | 'reverse';
     pagination: Pagination;
@@ -73,6 +76,11 @@ const { format } = useDates();
                     >
                     · {{ t.posts }} {{ t.posts === 1 ? 'post' : 'posts' }}
                 </p>
+                <ThreadSummary
+                    v-if="t.summary?.length"
+                    :events="t.summary"
+                    :subject="t.subject"
+                />
             </li>
         </ol>
 

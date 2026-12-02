@@ -85,6 +85,11 @@ class CharacterController extends Controller
         $user = $request->user();
         $curator = $user !== null && Gate::allows('update', $character);
         $bio = $character->bio_page_id ? WikiPage::query()->find($character->bio_page_id) : null;
+        // Worked out once, for both the Story list and what it leaves out.
+        $rows = null;
+        $storyRows = function () use (&$rows, $story, $user, $character, $curator): array {
+            return $rows ??= $story->forCharacter($user, $character, $curator);
+        };
 
         return Inertia::render('characters/Show', [
             'character' => $this->presenter->profile($character, $user),
@@ -97,7 +102,8 @@ class CharacterController extends Controller
             'comments' => fn () => app(Comments::class)->forPage(Comment::CHARACTER, $character->id, $user),
             'legacyWiki' => $character->legacy_wiki_slug ? '/wiki/'.$character->legacy_wiki_slug : null,
             'tab' => $request->query('tab') === 'story' ? 'story' : 'profile',
-            'story' => fn () => $story->forCharacter($user, $character, $curator),
+            'story' => $storyRows,
+            'mentions' => fn () => $story->mentions($user, $character, array_column($storyRows(), 'id')),
             'can' => [
                 'curate' => $curator,
                 'editBio' => $curator && $character->status !== CharacterStatus::Rejected,

@@ -8,6 +8,7 @@ use App\Forums\ThreadVisibility;
 use App\Http\Controllers\Controller;
 use App\Models\Forum;
 use App\Models\Thread;
+use App\Models\ThreadSummary;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -36,6 +37,8 @@ class StoryController extends Controller
             ->paginate(self::PER_PAGE, ['threads.id', 'threads.forum_id', 'threads.subject', 'threads.created_at', 'threads.last_post_at', 'threads.replies'])
             ->withQueryString();
 
+        $summaries = ThreadSummary::eventsFor(collect($threads->items())->pluck('id'));
+
         return Inertia::render('site/Story', [
             'threads' => collect($threads->items())->map(fn (Thread $t) => [
                 'id' => $t->id,
@@ -45,6 +48,7 @@ class StoryController extends Controller
                 'startedAt' => $t->created_at?->toIso8601String(),
                 'lastAt' => $t->last_post_at?->toIso8601String(),
                 'posts' => $t->replies + 1,
+                'summary' => $summaries[$t->id] ?? null,
             ])->all(),
             'order' => $reverse ? 'reverse' : 'forward',
             'pagination' => ['current' => $threads->currentPage(), 'last' => $threads->lastPage(), 'total' => $threads->total()],
