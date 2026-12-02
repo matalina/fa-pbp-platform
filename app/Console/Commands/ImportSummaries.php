@@ -58,9 +58,16 @@ class ImportSummaries extends Command
 
             [$summary, $people] = $this->parse($data);
             $rows = [];
+            $cast = [];
 
             foreach ($people as $person) {
                 $id = $names->match($person['name'], $person['other']);
+
+                // Everyone on scene, once each, in order of appearance.
+                if ($person['role'] === ThreadSummary::PRESENT) {
+                    $key = $id ?? mb_strtolower($person['name']);
+                    $cast[$key] ??= ['name' => $person['name'], 'character_id' => $id];
+                }
 
                 if ($id === null) {
                     $unmatched[$person['name']] = ($unmatched[$person['name']] ?? 0) + 1;
@@ -73,6 +80,8 @@ class ImportSummaries extends Command
                     $rows[$id] = ['thread_id' => $tid, 'character_id' => $id, 'role' => $person['role'], 'name' => mb_substr($person['name'], 0, 120)];
                 }
             }
+
+            $summary['people'] = array_values($cast);
 
             DB::transaction(function () use ($tid, $summary, $rows) {
                 ThreadSummary::query()->updateOrCreate(['thread_id' => $tid], $summary);

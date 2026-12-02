@@ -17,6 +17,8 @@ return new class extends Migration
             $table->json('events');
             // [{n, pid, text, present[], mentioned[]}]: one line per post.
             $table->json('beats');
+            // [{name, character_id|null}]: everyone on scene, in order of appearance.
+            $table->json('people');
             $table->string('model', 40);
             $table->unsignedSmallInteger('prompt_version');
             $table->timestamp('generated_at')->nullable();

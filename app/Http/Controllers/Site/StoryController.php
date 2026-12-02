@@ -37,7 +37,9 @@ class StoryController extends Controller
             ->paginate(self::PER_PAGE, ['threads.id', 'threads.forum_id', 'threads.subject', 'threads.created_at', 'threads.last_post_at', 'threads.replies'])
             ->withQueryString();
 
-        $summaries = ThreadSummary::eventsFor(collect($threads->items())->pluck('id'));
+        $ids = collect($threads->items())->pluck('id');
+        $summaries = ThreadSummary::eventsFor($ids);
+        $people = ThreadSummary::peopleFor($ids);
 
         return Inertia::render('site/Story', [
             'threads' => collect($threads->items())->map(fn (Thread $t) => [
@@ -49,6 +51,7 @@ class StoryController extends Controller
                 'lastAt' => $t->last_post_at?->toIso8601String(),
                 'posts' => $t->replies + 1,
                 'summary' => $summaries[$t->id] ?? null,
+                'people' => $people[$t->id] ?? [],
             ])->all(),
             'order' => $reverse ? 'reverse' : 'forward',
             'pagination' => ['current' => $threads->currentPage(), 'last' => $threads->lastPage(), 'total' => $threads->total()],

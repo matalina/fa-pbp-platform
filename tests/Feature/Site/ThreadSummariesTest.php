@@ -1,6 +1,7 @@
 <?php
 
 use App\Characters\SummaryNames;
+use App\Enums\CharacterStatus;
 use App\Models\Character;
 use App\Models\Forum;
 use App\Models\Post;
@@ -67,6 +68,12 @@ test('the import loads summaries and links the characters they name', function (
         ->assertSuccessful();
 
     $summary = ThreadSummary::findOrFail(1006);
+    // Everyone on scene, in order, once each; unmatched names kept as names.
+    expect($summary->people)->toBe([
+        ['name' => 'Jaxen', 'character_id' => $jaxen->id],
+        ['name' => 'Adam', 'character_id' => $adam->id],
+        ['name' => 'Raffe', 'character_id' => null],
+    ]);
     expect($summary->events[0])->toBe(['text' => 'The show opens with a parody.', 'pid' => 501])
         ->and($summary->beats[1]['pid'])->toBe(502);
 
@@ -81,16 +88,28 @@ test('the import loads summaries and links the characters they name', function (
         ->and(ThreadSummary::count())->toBe(1);
 });
 
-test('the Story page shows each thread\'s events, linking to their posts', function () {
+test('the Story page shows each thread\'s characters and events, linking to their pages and posts', function () {
     $thread = Thread::factory()->for(Forum::factory()->ic())->create();
     Post::factory()->for($thread)->create();
+    $public = Character::factory()->create(['first_name' => 'Jaxen', 'last_name' => 'Marveet']);
+    $draft = Character::factory()->create(['first_name' => 'Secret', 'last_name' => 'Draft', 'status' => CharacterStatus::Draft]);
     ThreadSummary::create([
         'thread_id' => $thread->id, 'model' => 'haiku', 'prompt_version' => 2, 'beats' => [],
+        'people' => [
+            ['name' => 'Jaxen', 'character_id' => $public->id],
+            ['name' => 'Secret', 'character_id' => $draft->id],
+            ['name' => 'Mr Arrabat', 'character_id' => null],
+        ],
         'events' => [['text' => 'They meet.', 'pid' => 77], ['text' => 'No post known.', 'pid' => null]],
     ]);
 
     $this->get('/story')->assertOk()->assertInertia(fn (Assert $p) => $p
         ->component('site/Story')
+        ->where('threads.0.people', [
+            ['name' => 'Jaxen Marveet', 'url' => $public->url()],
+            ['name' => 'Secret', 'url' => null], // a draft isn't linked or named in full
+            ['name' => 'Mr Arrabat', 'url' => null],
+        ])
         ->where('threads.0.summary', [
             ['text' => 'They meet.', 'url' => '/forums/p/77'],
             ['text' => 'No post known.', 'url' => null],
@@ -145,4 +164,20 @@ test('loose first-name and surname matches use only the name the summary itself 
         ->and($names->match('Nicholas Trano', ['Nolan Trace']))->toBe($nolan->id) // a whole name counts
         ->and($names->match('Perez'))->toBe($antonia->id)
         ->and($names->match('John'))->toBe($carlyle->id);
+});
+
+test('forum description threads (stickies) stay off a character\'s Story lists', function () {
+    $character = Character::factory()->create();
+    $forum = Forum::factory()->ic()->create();
+    $description = Thread::factory()->for($forum)->create(['subject' => 'Description', 'is_sticky' => true]);
+    Post::factory()->for($description)->create(['character_id' => $character->id]);
+    $scene = Thread::factory()->for($forum)->create(['subject' => 'A scene']);
+    Post::factory()->for($scene)->create(['character_id' => $character->id]);
+    $mentioned = Thread::factory()->for($forum)->create(['subject' => 'Rules', 'is_sticky' => true]);
+    DB::table('thread_summary_characters')->insert(['thread_id' => $mentioned->id, 'character_id' => $character->id, 'role' => 'mentioned', 'name' => 'X']);
+
+    $this->get($character->url().'?tab=story')->assertInertia(fn (Assert $p) => $p
+        ->has('story', 1)
+        ->where('story.0.subject', 'A scene')
+        ->has('mentions', 0));
 });

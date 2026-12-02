@@ -17,6 +17,7 @@ defineProps<{
         lastAt: string | null;
         posts: number;
         summary: SummaryEvent[] | null;
+        people: { name: string; url: string | null }[];
     }[];
     order: 'forward' | 'reverse';
     pagination: Pagination;
@@ -75,6 +76,16 @@ const { format } = useDates();
                         · last post {{ format(t.lastAt) }}</template
                     >
                     · {{ t.posts }} {{ t.posts === 1 ? 'post' : 'posts' }}
+                </p>
+                <p v-if="t.people.length" class="m-0 text-[13px]">
+                    <span class="text-subtle">Characters: </span>
+                    <template v-for="(p, i) in t.people" :key="i"
+                        ><Link v-if="p.url" :href="p.url">{{ p.name }}</Link
+                        ><template v-else>{{ p.name }}</template
+                        ><template v-if="i < t.people.length - 1"
+                            >,
+                        </template></template
+                    >
                 </p>
                 <ThreadSummary
                     v-if="t.summary?.length"

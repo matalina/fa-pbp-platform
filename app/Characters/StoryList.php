@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The Story: every thread someone posted in, with its forum and dates,
- * linking to their first post there. Only threads the reader may see.
+ * linking to their first post there. Only threads the reader may see, and
+ * no sticky threads (forum descriptions and notices), as on the Story page.
  */
 class StoryList
 {
@@ -63,6 +64,7 @@ class StoryList
                 ->whereIn('threads.id', $added)
                 ->whereIn('threads.forum_id', $this->access->visibleIds($viewer))
                 ->whereNull('moved_to_id')
+                ->where('is_sticky', false)
                 ->get(['id', 'forum_id', 'subject', 'created_at', 'last_post_at', 'replies']);
 
             foreach ($threads as $thread) {
@@ -108,6 +110,7 @@ class StoryList
             ->whereIn('threads.id', $roles->keys())
             ->whereIn('threads.forum_id', $this->access->visibleIds($viewer))
             ->whereNull('moved_to_id')
+            ->where('is_sticky', false)
             ->orderBy('threads.created_at')
             ->orderBy('threads.id')
             ->get(['id', 'forum_id', 'subject', 'created_at']);
@@ -166,6 +169,7 @@ class StoryList
         $threads = $this->visibility->limitThreads(Thread::query(), $viewer)
             ->whereIn('threads.id', $byThread->keys())
             ->whereNull('moved_to_id')
+            ->where('is_sticky', false)
             ->get(['id', 'forum_id', 'subject'])
             ->keyBy('id');
 
