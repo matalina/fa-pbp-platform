@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureNotSuspended;
 use App\Http\Middleware\EnsureWelcomed;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\PreviewMode;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Http\Middleware\TrackOnline;
 use App\Http\Middleware\TrackVisit;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
+            PreviewMode::class,
             EnsureNotBanned::class,
             HandleAppearance::class,
             TrackVisit::class,

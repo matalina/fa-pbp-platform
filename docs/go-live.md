@@ -103,6 +103,7 @@ What goes in `.env`, in short (`deploy/live/env.example` has them all):
 | `MYBB_UPLOADS_PATH`                                    | `/home/alicia/projects/forums/uploads`                                        |
 | `FA_IMPORT_OLD_HOSTS`                                  | the old servers' IP addresses, comma-separated                                |
 | `UNSPLASH_ACCESS_KEY`                                  | when you have one                                                             |
+| `FA_PREVIEW`, `FA_PREVIEW_FEEDBACK_URL`                | `true` and the feedback link while members preview it; see [Preview](#preview-before-switch-day) |
 
 ### 5. Background services (sudo)
 
@@ -127,6 +128,45 @@ php artisan db:wipe --force     # throw the trial away
 Images downloaded in a trial are kept in `storage/` and reused later, so
 switch day is faster.
 
+## Preview before switch day
+
+Members can try the new site at `new.thefirstage.org` while the old one
+carries on as normal. With `FA_PREVIEW=true` in `.env`:
+
+- every page has a banner: this is a preview, anything posted here is
+  deleted at launch, and a link to `FA_PREVIEW_FEEDBACK_URL`;
+- sign-ups are closed: members log in with their forum name and password
+  (the import brings the old logins over), and can reset a forgotten
+  password by email as usual;
+- nothing goes to Discord, and search engines are asked to stay out.
+
+To open it, after steps 1 to 5 above (as alicia):
+
+```sh
+cd ~/projects/fa-pbp-platform
+php artisan fa:upgrade --force   # loads a snapshot of the old site
+php artisan optimize
+php artisan up
+```
+
+Then tell members the address and where to leave feedback. Keep feedback
+somewhere that lasts (Discord, or a thread on the old forum): anything
+posted on the preview is deleted.
+
+**Updating it** as feedback comes in:
+
+```sh
+git pull
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build:ssr
+php artisan migrate --force && php artisan optimize
+php artisan queue:restart && php artisan reverb:restart
+```
+
+**Newer posts from the old forum** come across by running
+`php artisan fa:upgrade --force` again. It adds and updates; whatever
+members did on the preview stays until switch day.
+
 ## Switch day
 
 1. **Tell members** (Discord, a forum announcement, the old chat) that
@@ -146,10 +186,17 @@ switch day is faster.
     ~/bin/fa-db-dump.sh
     ```
 
-4. **Update the code and run the import** (as alicia):
+4. **Clear out the preview, update the code and run the import** (as
+   alicia). `db:wipe` deletes everything members did on the preview, so
+   the import starts from nothing; set `FA_PREVIEW=false` in `.env` first.
+   Files members uploaded on the preview stay in `storage/` but nothing
+   links to them any more:
 
     ```sh
     cd ~/projects/fa-pbp-platform
+    nano .env                       # FA_PREVIEW=false
+    php artisan down --with-secret  # note the new secret
+    php artisan db:wipe --force
     git pull
     composer install --no-dev --optimize-autoloader
     npm ci && npm run build:ssr

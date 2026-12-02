@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\PreviewMode;
 use App\Models\Character;
 use App\Models\WikiCategory;
 use App\Models\WikiPage;
@@ -59,6 +60,11 @@ class SitemapController extends Controller
     public function robots(): Response
     {
         $base = rtrim((string) config('app.url'), '/');
+
+        // A preview asks every crawler to stay out.
+        if (PreviewMode::on()) {
+            return response("User-agent: *\nDisallow: /\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }
 
         return response("User-agent: *\nDisallow:\n\nSitemap: {$base}/sitemap.xml\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }

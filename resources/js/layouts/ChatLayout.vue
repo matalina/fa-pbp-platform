@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PreviewBanner from '@/components/theme/PreviewBanner.vue';
 import SiteHeader from '@/components/theme/SiteHeader.vue';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -11,6 +12,7 @@ import { Toaster } from '@/components/ui/sonner';
 <template>
     <div class="flex h-svh flex-col bg-ground text-ink">
         <SiteHeader />
+        <PreviewBanner />
         <main
             id="main"
             tabindex="-1"

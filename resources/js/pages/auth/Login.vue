@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form } from '@inertiajs/vue3';
+import { Form, usePage } from '@inertiajs/vue3';
 import PageHead from '@/components/PageHead.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -21,6 +21,8 @@ defineOptions({
             'Use your username or email address. Old forum passwords still work.',
     },
 });
+
+const page = usePage<{ preview?: { feedbackUrl: string | null } | null }>();
 
 defineProps<{
     status?: string;
@@ -108,7 +110,10 @@ defineProps<{
             </Button>
         </div>
 
-        <div class="text-center text-sm text-muted-foreground">
+        <div
+            v-if="!page.props.preview"
+            class="text-center text-sm text-muted-foreground"
+        >
             Don't have an account?
             <TextLink :href="register()" :tabindex="5">Sign up</TextLink>
         </div>

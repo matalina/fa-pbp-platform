@@ -13,6 +13,16 @@
 
 return [
 
+    // Preview mode, for showing members the new site before switch day
+    // (see docs/go-live.md). Everything posted there is thrown away when
+    // the site launches, so: a banner on every page saying so, with a link
+    // for feedback; no new sign-ups (members log in with their forum
+    // logins); no Discord posts; and nothing indexed by search engines.
+    'preview' => [
+        'enabled' => (bool) env('FA_PREVIEW', false),
+        'feedback_url' => env('FA_PREVIEW_FEEDBACK_URL'),
+    ],
+
     'defaults' => [
         // Light/dark mode for visitors and members who have not picked one:
         // 'dark', 'light' or 'system' (follow the device).

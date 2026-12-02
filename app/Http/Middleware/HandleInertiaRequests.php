@@ -104,6 +104,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             // A suspended member's banner: what they can't do, and until when.
+            'preview' => PreviewMode::on() ? ['feedbackUrl' => config('fa.preview.feedback_url') ?: null] : null,
             'suspension' => fn () => app(Suspensions::class)->summary($request->user()),
             'appearance' => $this->appearance->forPage($request),
             'timezone' => $this->timezones->for($request->user()),

@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import CookieNotice from '@/components/theme/CookieNotice.vue';
 import SiteFooter from '@/components/theme/SiteFooter.vue';
+import PreviewBanner from '@/components/theme/PreviewBanner.vue';
 import SiteHeader from '@/components/theme/SiteHeader.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { User } from '@/types';
@@ -19,6 +20,7 @@ const note = computed(() => page.props.auth.user?.approval_note ?? null);
 <template>
     <div class="flex min-h-svh flex-col bg-ground text-ink">
         <SiteHeader />
+        <PreviewBanner />
         <div
             v-if="status === 'pending' || status === 'rejected'"
             role="status"

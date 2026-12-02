@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Http\Middleware\PreviewMode;
 use App\Models\DiscordChannel;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -44,7 +45,8 @@ class SendDiscordMessage implements ShouldQueue
     {
         $channel = DiscordChannel::query()->find($this->channelId);
 
-        if ($channel === null || ! $channel->is_active) {
+        // A preview never posts to the real Discord.
+        if ($channel === null || ! $channel->is_active || PreviewMode::on()) {
             return;
         }
 

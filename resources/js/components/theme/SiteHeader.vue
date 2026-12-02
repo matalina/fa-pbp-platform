@@ -24,7 +24,10 @@ const nav: NavItem[] = [
     { key: 'characters', label: 'Characters', href: '/characters' },
 ];
 
-const page = usePage<{ auth: { user: User | null } }>();
+const page = usePage<{
+    auth: { user: User | null };
+    preview?: { feedbackUrl: string | null } | null;
+}>();
 const user = computed(() => page.props.auth.user);
 const initial = computed(() =>
     (user.value?.name ?? '?').trim().charAt(0).toUpperCase(),
@@ -154,6 +157,7 @@ const iconButton =
                         >Log in</Link
                     >
                     <Link
+                        v-if="!page.props.preview"
                         href="/register"
                         class="flex min-h-11 flex-none items-center rounded bg-action px-3 text-sm font-semibold text-white no-underline hover:text-white hover:brightness-90 sm:px-[18px]"
                         >Join</Link
