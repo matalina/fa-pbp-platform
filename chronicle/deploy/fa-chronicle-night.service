@@ -1,0 +1,17 @@
+[Unit]
+Description=First Age chronicle: nightly thread summaries (Claude Haiku via claude CLI)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/projects/fa-pbp-platform/chronicle
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=CLAUDE_MODEL=haiku
+Environment=STOP_AT=05:00
+# Uncomment to cap a night's usage (API-price equivalent, not a charge on the Pro plan):
+Environment=NIGHT_BUDGET_USD=5
+ExecStart=/usr/local/bin/npx tsx src/night-run.ts
+StandardOutput=append:%h/projects/fa-pbp-platform/chronicle/output/summaries/night.log
+StandardError=append:%h/projects/fa-pbp-platform/chronicle/output/summaries/night.log
+# Hard stop shortly after 5am even if a call hangs (8h10m from a 9pm start).
+RuntimeMaxSec=29400

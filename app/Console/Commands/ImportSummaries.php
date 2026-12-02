@@ -9,21 +9,21 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Loads thread summaries written by the fa-chronicle project (one
+ * Loads thread summaries written by chronicle/ (the nightly summarizer, one
  * thread-<tid>.json per thread) and links the characters each names.
  * Safe to run again: a thread's summary and links are replaced each time.
  */
 class ImportSummaries extends Command
 {
     protected $signature = 'fa:import-summaries
-        {path : Folder holding the thread-<tid>.json files}
+        {path? : Folder holding the thread-<tid>.json files (default: chronicle/output/summaries)}
         {--unmatched=25 : How many unmatched names to list at the end}';
 
     protected $description = 'Import AI thread summaries from fa-chronicle and link the characters they name';
 
     public function handle(): int
     {
-        $dir = rtrim((string) $this->argument('path'), '/');
+        $dir = rtrim((string) ($this->argument('path') ?? base_path('chronicle/output/summaries')), '/');
         $files = glob("{$dir}/thread-*.json") ?: [];
 
         if ($files === []) {
